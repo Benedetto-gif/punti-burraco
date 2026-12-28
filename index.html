@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Punti burraco</title>
+<meta name="claude:search" content="App che legge la foto di fine smazzata di burraco e calcola i punti delle due squadre. Si sceglie il modello di riconoscimento, si fotografa il tavolo dall'alto e l'app riconosce le carte, le raggruppa in combinazioni e somma burraco, chiusura, pozzetto e carte in mano. Ogni carta e ogni gruppo si può correggere con un tocco. Tavolo verde da gioco con carte bianche.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:#0d5236;--felt2:#0a4029;--bg:light-dark(#f3f6f3,#0c1410);--card:light-dark(#fff,#16211b);--ink:light-dark(#14201a,#e9f1ec);--mute:light-dark(#56665c,#9db0a4);--line:light-dark(#dbe3dd,#2a3a31);--red:#d22b3a;--t1:#1f6fe0;--t2:#e0761f;--ok:#1d9a55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icona-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Burraco"><meta name="theme-color" content="#0F5132"></head>
+<body>
+
+<style>
+header{background:var(--felt);color:#fff;padding:18px 0 22px}
+header h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
+header p{margin:6px 0 0;color:#cfe5d8;max-width:60ch}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.step{display:flex;align-items:center;gap:8px;background:var(--felt2);border-radius:999px;padding:6px 12px 6px 6px;font-size:14px;color:#cfe5d8}
+.step b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffffff22;color:#fff;font-size:14px}
+.step.on{color:#fff;background:#ffffff26}.step.on b{background:#fff;color:var(--felt)}
+.step.done b{background:var(--ok);color:#fff}
+</style>
+<header><div class="wrap">
+  <h1>🃏 Punti burraco</h1>
+  <p>Fotografa il tavolo dall'alto a fine smazzata: l'app riconosce le carte e conta i punti delle due squadre.</p>
+  <div class="steps" id="steps">
+    <div class="step" data-s="1"><b>1</b>🤖 Modello</div>
+    <div class="step" data-s="2"><b>2</b>📷 Foto</div>
+    <div class="step" data-s="3"><b>3</b>✔️ Controlla</div>
+    <div class="step" data-s="4"><b>4</b>🏆 Punti</div>
+  </div>
+</div></header>
+
+<style>
+.main{padding:18px 0}
+.guide{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.guide h2{margin:0;font-size:20px}
+.guide p{margin:0;color:var(--mute)}
+#go{background:var(--red);color:#fff;font-weight:800;font-size:18px;padding:12px 18px;width:100%}
+#go:disabled{opacity:.6;cursor:wait}
+.rules{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.rules summary{font-weight:600;min-height:32px}.mute{color:var(--mute);font-weight:400;font-size:14px}
+.rules .scroll{overflow-x:auto;margin:10px 0}
+#rtab{border-collapse:collapse;font-size:14px}
+#rtab th,#rtab td{border-bottom:1px solid var(--line);padding:6px 5px;text-align:center;white-space:nowrap}
+#rtab th{font-size:12px;color:var(--mute);font-weight:600;vertical-align:bottom}
+#rtab th.k{font-size:15px;color:var(--ink)}
+#rtab td:first-child,#rtab th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+#rtab tr.on td{background:light-dark(#e8f4ec,#16301f)}
+#rtab input{width:58px;font:inherit;font-size:16px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:center}
+#rtab input.nm{width:120px;text-align:left}
+#rtab button{min-height:36px;padding:0 8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:14px}
+#rtab button.pick{font-size:20px;border:0;background:none}
+#radd{background:var(--felt);color:#fff;font-weight:600;padding:0 14px}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.nt{display:grid;gap:6px;padding:10px;border-radius:12px}.nt small{color:var(--mute);font-size:12px;line-height:1.2}
+.t1b{background:light-dark(#e6efff,#14223a)}.t2b{background:light-dark(#fff0e3,#33220f)}
+.nt input,.goal input{font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.goal{display:flex;align-items:center;gap:8px;font-weight:600}.goal input{width:100px}
+#diary{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+#diary th,#diary td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+#diary th:first-child,#diary td:first-child{text-align:left}
+#diary tfoot td{font-weight:800;font-size:17px}
+.lite{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:0 12px;font-size:14px}
+#addg{background:var(--ok);color:#fff;font-weight:800;font-size:17px;width:100%;margin-bottom:14px}
+#addg:disabled{opacity:.7}
+.ag{border-top:1px solid var(--line);padding:8px 0}.ag summary{font-weight:400}
+.small{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.small button{background:none;color:var(--mute);text-decoration:underline;min-height:32px;padding:0}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.howsvg{max-width:360px;margin:8px auto 14px}.howsvg svg{width:100%;height:auto;display:block}
+</style>
+<div class="main wrap">
+  <section class="guide" id="guide">
+    <h2 id="gt">Per cominciare, scegli il modello</h2>
+    <p id="gp">Il modello è il file <b>best.onnx</b> che riconosce le carte (lo trovi su Drive, cartella burraco → modello). Basta sceglierlo una volta: l'app se lo ricorda.</p>
+    <div class="bar" id="bar"><i></i></div>
+    <button id="go">🤖 Scegli il modello</button>
+    <div class="small" id="small"></div>
+  </section>
+  <details class="rules" id="howto">
+    <summary>🃏 Come disporre le carte sul tavolo <span class="mute">· leggilo prima della prima foto</span></summary>
+    <p class="why">L'app capisce di chi sono le carte da come sono messe nella foto. Basta seguire poche regole, le stesse per ogni tavolo.</p>
+    <ul>
+      <li>🔵 <b>Una squadra</b> cala le sue combinazioni in <b>colonne verticali</b>, vicino al bordo del tavolo davanti a chi cala: le carte una sotto l'altra, un po' sovrapposte, con l'angolo di ognuna in vista.</li>
+      <li>🟠 <b>L'altra squadra</b> le cala in <b>colonne orizzontali</b>, cioè girate di 90° rispetto alle prime, anche lei vicino al proprio bordo.</li>
+      <li>✋ A fine smazzata ognuno mette le <b>carte rimaste in mano</b> scoperte in una fila davanti a sé, più verso il centro, staccate dalle colonne.</li>
+      <li>🏁 <b>Chi ha chiuso</b> non ha carte in mano: davanti a lui non c'è nessuna fila. È così che l'app capisce chi ha chiuso.</li>
+      <li>🂠 Il <b>mazzetto</b>, se una squadra non l'ha preso, resta coperto al centro.</li>
+      <li>📏 Le colonne vanno <b>dritte</b>, non a ventaglio né di sbieco.</li>
+    </ul>
+    <p><b>Tavolo quadrato o rotondo:</b> ognuno siede su un lato. Nel disegno Nord ha chiuso, Sud ed Est calano le combinazioni, Ovest ha solo carte in mano.</p>
+    <div class="howsvg"><svg viewBox="0 0 300 326" role="img" aria-label="Tavolo quadrato visto dall'alto">
+<rect x="40" y="34" width="220" height="220" rx="10" fill="#1f7a4d"/>
+<circle cx="150" cy="20" r="11" fill="#2f6fdb"/><text x="150" y="24" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">N</text><text x="0" y="0" text-anchor="middle" font-size="10" fill="currentColor"></text><circle cx="150" cy="268" r="11" fill="#2f6fdb"/><text x="150" y="272" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">S</text><text x="0" y="0" text-anchor="middle" font-size="10" fill="currentColor"></text><circle cx="20" cy="144" r="11" fill="#e07a1f"/><text x="20" y="148" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">O</text><text x="0" y="0" text-anchor="middle" font-size="10" fill="currentColor"></text><circle cx="280" cy="144" r="11" fill="#e07a1f"/><text x="280" y="148" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">E</text><text x="0" y="0" text-anchor="middle" font-size="10" fill="currentColor"></text>
+<rect x="82" y="44" width="136" height="22" rx="5" fill="none" stroke="#fff" stroke-dasharray="4 3"/><text x="150" y="58" text-anchor="middle" font-size="9" fill="#fff">ha chiuso: niente in mano</text>
+<rect x="88" y="180" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="88" y="188" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="88" y="196" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="88" y="204" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="88" y="212" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="88" y="220" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="110" y="186" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="110" y="194" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="110" y="202" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="110" y="210" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="110" y="218" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="132" y="178" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="132" y="186" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="132" y="194" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="132" y="202" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="132" y="210" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="132" y="218" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="132" y="226" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/>
+<rect x="92" y="150" width="13" height="19" rx="2" fill="#fff" stroke="#777"/><rect x="107" y="150" width="13" height="19" rx="2" fill="#fff" stroke="#777"/><rect x="122" y="150" width="13" height="19" rx="2" fill="#fff" stroke="#777"/>
+<rect x="196" y="96" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="204" y="96" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="212" y="96" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="220" y="96" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="228" y="96" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="202" y="120" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="210" y="120" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="218" y="120" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="226" y="120" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="194" y="144" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="202" y="144" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="210" y="144" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="218" y="144" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="226" y="144" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="234" y="144" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/>
+<rect x="168" y="92" width="19" height="13" rx="2" fill="#fff" stroke="#777"/><rect x="168" y="107" width="19" height="13" rx="2" fill="#fff" stroke="#777"/><rect x="168" y="122" width="19" height="13" rx="2" fill="#fff" stroke="#777"/>
+<rect x="50" y="118" width="19" height="13" rx="2" fill="#fff" stroke="#777"/><rect x="50" y="133" width="19" height="13" rx="2" fill="#fff" stroke="#777"/><rect x="50" y="148" width="19" height="13" rx="2" fill="#fff" stroke="#777"/><rect x="50" y="163" width="19" height="13" rx="2" fill="#fff" stroke="#777"/>
+<rect x="126" y="112" width="18" height="25" rx="2.5" fill="#b33" stroke="#fff" stroke-width="1.5"/><text x="135" y="149" text-anchor="middle" font-size="9" fill="#fff">mazzetto</text>
+<g transform="translate(10,290)"><g font-size="10" fill="currentColor"><rect x="0" y="0" width="12" height="12" rx="2" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><text x="17" y="10">carte calate squadra 1</text>
+<rect x="140" y="0" width="12" height="12" rx="2" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><text x="157" y="10">carte calate squadra 2</text>
+<rect x="0" y="18" width="12" height="12" rx="2" fill="#fff" stroke="#777"/><text x="17" y="28">carte in mano, in fila</text></g></g>
+</svg></div>
+    <p><b>Tavolo lungo:</b> spesso qualcuno siede di sbieco, per esempio a un angolo. Se cala lui, le colonne vengono storte. La regola è semplice: <b>in ogni squadra cala le carte il giocatore che siede dritto</b>, sul lato perpendicolare agli avversari. Così le colonne delle due squadre restano a 90°, come su un tavolo quadrato.</p>
+    <div class="howsvg"><svg viewBox="0 0 380 280" role="img" aria-label="Tavolo lungo visto dall'alto">
+<rect x="34" y="34" width="306" height="176" rx="10" fill="#1f7a4d"/>
+<circle cx="190" cy="20" r="11" fill="#2f6fdb"/><text x="190" y="24" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">N</text><text x="0" y="0" text-anchor="middle" font-size="10" fill="currentColor"></text><circle cx="190" cy="224" r="11" fill="#2f6fdb"/><text x="190" y="228" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">S</text><text x="0" y="0" text-anchor="middle" font-size="10" fill="currentColor"></text><circle cx="356" cy="122" r="11" fill="#e07a1f"/><text x="356" y="126" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">E</text><text x="0" y="0" text-anchor="middle" font-size="10" fill="currentColor"></text><circle cx="30" cy="30" r="11" fill="#e07a1f"/><text x="30" y="34" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">O</text><text x="46" y="22" text-anchor="start" font-size="10" fill="currentColor">di sbieco: non cala</text>
+<rect x="168" y="44" width="13" height="19" rx="2" fill="#fff" stroke="#777"/><rect x="183" y="44" width="13" height="19" rx="2" fill="#fff" stroke="#777"/><rect x="198" y="44" width="13" height="19" rx="2" fill="#fff" stroke="#777"/><rect x="213" y="44" width="13" height="19" rx="2" fill="#fff" stroke="#777"/>
+<rect x="150" y="140" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="150" y="148" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="150" y="156" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="150" y="164" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="150" y="172" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="150" y="180" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="172" y="145" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="172" y="153" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="172" y="161" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="172" y="169" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="172" y="177" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="194" y="138" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="194" y="146" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="194" y="154" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="194" y="162" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="194" y="170" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="194" y="178" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><rect x="194" y="186" width="18" height="26" rx="2.5" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/>
+<rect x="152" y="114" width="13" height="19" rx="2" fill="#fff" stroke="#777"/><rect x="167" y="114" width="13" height="19" rx="2" fill="#fff" stroke="#777"/><rect x="182" y="114" width="13" height="19" rx="2" fill="#fff" stroke="#777"/>
+<rect x="270" y="78" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="278" y="78" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="286" y="78" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="294" y="78" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="302" y="78" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="276" y="102" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="284" y="102" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="292" y="102" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="300" y="102" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="268" y="126" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="276" y="126" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="284" y="126" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="292" y="126" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="300" y="126" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><rect x="308" y="126" width="26" height="18" rx="2.5" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/>
+<rect x="244" y="82" width="19" height="13" rx="2" fill="#fff" stroke="#777"/><rect x="244" y="97" width="19" height="13" rx="2" fill="#fff" stroke="#777"/><rect x="244" y="112" width="19" height="13" rx="2" fill="#fff" stroke="#777"/>
+<rect x="44" y="90" width="64" height="40" rx="5" fill="none" stroke="#fff" stroke-dasharray="4 3"/><text x="76.0" y="113.0" text-anchor="middle" font-size="9" fill="#fff">ha chiuso</text>
+<rect x="118" y="100" width="18" height="25" rx="2.5" fill="#b33" stroke="#fff" stroke-width="1.5"/><text x="127" y="137" text-anchor="middle" font-size="9" fill="#fff">mazzetto</text>
+<text x="286" y="70" text-anchor="middle" font-size="9" fill="#fff">cala chi siede dritto</text>
+<g transform="translate(40,244)"><g font-size="10" fill="currentColor"><rect x="0" y="0" width="12" height="12" rx="2" fill="#fff" stroke="#2f6fdb" stroke-width="1.8"/><text x="17" y="10">carte calate squadra 1</text>
+<rect x="140" y="0" width="12" height="12" rx="2" fill="#fff" stroke="#e07a1f" stroke-width="1.8"/><text x="157" y="10">carte calate squadra 2</text>
+<rect x="0" y="18" width="12" height="12" rx="2" fill="#fff" stroke="#777"/><text x="17" y="28">carte in mano, in fila</text></g></g>
+</svg></div>
+    <p class="why">📱 Telefoni, sigarette, portafogli, soldi e mani possono restare sul tavolo, ma è meglio che non coprano le carte. Fotografa dall'alto, con tutte le carte dentro l'inquadratura.</p>
+  </details>
+  <details class="rules" id="rules">
+    <summary>⚙️ Regolamento: <b id="rname"></b> <span class="mute">· tocca per vedere o cambiare</span></summary>
+    <p class="why">Ogni riga è un regolamento, ogni colonna un valore. «—» vuol dire che in quel regolamento quella cosa non c'è. Tocca ◯ per scegliere la riga da usare. Le righe già pronte non si modificano: per cambiare dei valori crea un regolamento tuo con ➕ e scrivi i numeri nelle caselle.</p>
+    <div class="scroll"><table id="rtab"></table></div>
+    <button id="radd">➕ Nuovo regolamento (copia di quello scelto)</button>
+  </details>
+  <details class="rules" id="game" open>
+    <summary>📒 Partita in corso: <b id="gsum"></b></summary>
+    <div class="names">
+      <div class="nt t1b"><b>🔵 Squadra 1</b><small>siedono in alto e in basso nella foto</small>
+        <input id="n0" placeholder="Giocatore" autocomplete="off"><input id="n1" placeholder="Giocatore" autocomplete="off"></div>
+      <div class="nt t2b"><b>🟠 Squadra 2</b><small>siedono a sinistra e a destra nella foto</small>
+        <input id="n2" placeholder="Giocatore" autocomplete="off"><input id="n3" placeholder="Giocatore" autocomplete="off"></div>
+    </div>
+    <label class="goal">🏆 Si vince a <input id="goal" type="number" inputmode="numeric"> punti</label>
+    <div class="scroll"><table id="diary"></table></div>
+    <p class="why" id="gwin"></p>
+    <div class="btns"><button id="gundo" class="lite">↩️ Togli l'ultima smazzata</button><button id="gend" class="lite">📦 Chiudi e archivia la partita</button></div>
+  </details>
+  <details class="rules" id="arch">
+    <summary>🗄️ Partite archiviate <span class="mute" id="acount"></span></summary>
+    <div id="alist"></div>
+  </details>
+</div>
+
+<style>
+#view{display:none}
+.photo{position:relative;background:var(--felt);border-radius:16px;overflow:hidden;margin-bottom:8px}
+.photo canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.hint{font-size:14px;color:var(--mute);margin:0 0 16px}
+#board{position:relative;background:var(--felt);border-radius:16px;overflow:hidden;margin-bottom:8px;touch-action:manipulation}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 2px 8px}.bhead b{font-size:18px}.bhead span{font-size:14px;color:var(--mute)}
+.bg{position:absolute;border:2px solid var(--c);border-radius:8px;background:#00000026;cursor:pointer}
+.bg.ok{border-style:solid;box-shadow:0 0 0 2px #fff8}
+.bg .ck{position:absolute;top:-11px;right:-11px;width:22px;height:22px;border-radius:50%;background:#1d9a55;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;box-shadow:0 1px 3px #0006}
+.bc{position:absolute;background:#fff;border-radius:4px;display:grid;place-items:center;text-align:center;font-weight:800;line-height:1.05;color:#111;box-shadow:0 1px 1px #0005;overflow:hidden;white-space:nowrap;pointer-events:none}
+.bc.r{color:var(--red)}.bc.do{background:#2b4fa8;color:#fff}.bc.fx{outline:2px solid #e0761f}
+#zoom{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:8;padding:14px}
+.zbox{background:var(--card);color:var(--ink);border-radius:18px;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;display:grid;gap:12px;border-top:10px solid var(--c)}
+.zbox h3{margin:0;font-size:20px}
+.zcards{display:flex;flex-wrap:wrap;gap:8px}
+.zc{width:64px;height:90px;border-radius:8px;background:#fff;border:1px solid #c9d2cc;color:#111;font-weight:800;font-size:22px;display:grid;place-items:center;align-content:center;gap:2px;line-height:1;box-shadow:0 2px 4px #0003;padding:0}
+.zc i{font-style:normal;font-size:28px}.zc.r{color:var(--red)}.zc.do{background:#2b4fa8;color:#fff}.zc.fx{border:3px solid #e0761f}
+.zadd{width:64px;height:90px;border-radius:8px;background:none;border:2px dashed var(--mute);color:var(--mute);font-size:30px;padding:0}
+.zdone{background:var(--felt);color:#fff;font-weight:700}
+</style>
+<div class="wrap" id="view">
+  <div class="bhead"><b>🃏 Le carte come le ho lette</b><span id="bcount"></span></div>
+  <div id="board"></div>
+  <p class="hint">👆 Tocca un gruppo di carte: si ingrandisce e puoi correggere le carte sbagliate. Toccalo di nuovo fuori dalle carte e torna piccolo con la spunta ✓ (controllato).</p>
+  <details id="phd"><summary>📷 Vedi la foto originale</summary>
+    <div class="photo"><canvas id="cv"></canvas></div>
+    <p class="hint">Qui puoi aggiungere una carta che non ho trovato per niente: tocca il punto della foto dove si trova.</p>
+  </details>
+</div>
+<div id="zoom"><div class="zbox" id="zbox"></div></div>
+
+<style>
+#res{display:none;padding-bottom:40px}
+#res h2{font-size:24px;margin:8px 0 12px;line-height:1.1}
+.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.team{border-radius:16px;padding:14px;color:#fff}
+.team h3{margin:0;font-size:16px;font-weight:600;opacity:.9}
+.team .big{font-size:44px;font-weight:800;line-height:1.05;margin:2px 0 8px}
+.team ul{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:2px}
+.team li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ffffff33;padding-top:2px}
+.t1{background:var(--t1)}.t2{background:var(--t2)}
+.opts{display:grid;gap:8px;margin-bottom:18px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px}
+.opt span{font-weight:600}
+.cyc{background:var(--felt);color:#fff;padding:6px 14px;font-weight:600;text-align:left;line-height:1.2}
+.cyc small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.groups{display:grid;gap:10px}
+.grp{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:14px;padding:12px;display:grid;gap:10px}
+.grp header{all:unset;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.grp header b{font-size:17px}.grp header em{font-style:normal;font-weight:800;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{display:grid;place-items:center;width:38px;height:52px;border-radius:6px;background:#fff;border:1px solid #c9d2cc;color:#111;font-weight:800;font-size:14px;line-height:1;box-shadow:0 1px 2px #0002}
+.chip i{font-style:normal;font-size:18px}
+.chip.r{color:var(--red)}.chip.side{width:52px;height:38px;grid-auto-flow:column;gap:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.why{font-size:13px;color:var(--mute);margin:0}
+.warn{font-size:14px;margin:0;padding:8px 10px;border-radius:10px;background:light-dark(#fdecec,#3a1a1d);color:light-dark(#9b1c26,#ffb3b9);font-weight:600}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+summary{font-weight:600;cursor:pointer;min-height:28px}
+details li{font-size:15px}
+</style>
+<div class="wrap" id="res">
+  <h2 id="rt">Punti della smazzata</h2>
+  <div class="tot" id="tot"></div>
+  <button id="addg">➕ Aggiungi questa smazzata alla partita</button>
+  <div class="opts" id="opts"></div>
+  <h2>Gruppi di carte trovati</h2>
+  <p class="hint">Ogni gruppo è una combinazione calata o le carte rimaste in mano. Se un gruppo è assegnato male, tocca il pulsante e cambia.</p>
+  <div class="groups" id="groups"></div>
+  <details>
+    <summary>📖 Come conto i punti</summary>
+    <ul>
+      <li>I valori delle carte, dei burraco, della chiusura e del mazzetto sono quelli del regolamento scelto in alto (⚙️ Regolamento).</li>
+      <li>Chi ha chiuso è l'unico giocatore senza carte in fila davanti a sé: tutti gli altri ne hanno almeno una.</li>
+      <li>Se al centro c'è il mazzetto coperto, la squadra che non ha chiuso non l'ha preso e perde i punti del mazzetto. Chi chiude l'ha preso per forza.</li>
+      <li>Chi chiude deve avere almeno un burraco (o un burraco pulito, se il regolamento lo chiede): se non lo vedo te lo segnalo.</li>
+      <li>Le carte calate si sommano, quelle rimaste in mano si sottraggono.</li>
+      <li>A terra non esistono combinazioni di meno di 3 carte: un pezzetto di 1 o 2 carte allineato a una colonna lo unisco a quella colonna.</li><li>Solo le carte in colonna sono calate. Le carte messe in fila orizzontale sono quelle rimaste in mano.</li><li>Il tipo di burraco lo decido contando le carte: almeno 7 senza jolly né 2 usati come matta è pulito; 7 o più carte in scala complete, senza buchi, più una matta che non sostituisce nessuna carta (o 7 carte uguali più una matta) è semipulito; se la matta copre un buco della scala è sporco; altrimenti sporco. Il 2 non è una matta se è al suo posto nella scala dello stesso seme (2, 3, 4…).</li><li>Controllo anche che la combinazione sia valida: scala dello stesso seme senza buchi, oppure carte uguali, con al massimo una matta. Se non lo è, te lo segnalo in rosso.</li><li>In una colonna di carte uguali, se una sola è letta diversa la correggo da solo (bordo arancione).</li>
+    </ul>
+  </details>
+</div>
+
+<style>
+#sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:9}
+#sheet .box{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px;display:grid;gap:12px;max-height:92vh;overflow:auto}
+#sheet h3{margin:0;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+#sheet h3 button{background:var(--line);color:var(--ink);width:44px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.grid button{background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:800;font-size:17px;padding:0}
+.grid button.sel{border-color:var(--red);background:var(--red);color:#fff}
+.suits{grid-template-columns:repeat(4,minmax(0,1fr))}.suits button{font-size:26px}
+.suits .r{color:var(--red)}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.row2 button{flex:1;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:600}
+#ok{background:var(--ok);color:#fff;font-weight:800;font-size:17px}
+#del{background:none;color:var(--red);border:2px solid var(--red);font-weight:600}
+</style>
+<div id="sheet"><div class="box">
+  <h3><span id="st">Che carta è?</span><button id="x" aria-label="Chiudi">✕</button></h3>
+  <p class="why" id="sp"></p>
+  <div class="grid" id="ranks"></div>
+  <div class="grid suits" id="suits"></div>
+  <div class="row2"><button id="bjk">🤡 Jolly</button><button id="bdo">🂠 Dorso (carta coperta)</button></div>
+  <button id="ok">✔ Conferma</button>
+  <button id="del">🗑 Togli questa carta</button>
+</div></div>
+
+<input type="file" id="fm" accept=".onnx" hidden>
+<input type="file" id="fp" accept="image/*" hidden>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],SU='SHDC',SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
+const nm=c=>c==52?'JK':c==53?'DORSO':RK[c%13]+SU[Math.floor(c/13)];
+const rankOf=n=>n.slice(0,-1),suitOf=n=>n.slice(-1);
+/* ---------- regolamenti: righe = regolamenti, colonne = valori ---------- */
+const RCOLS=[['jk','🤡','Jolly'],['two','2','Due'],['a','A','Asso'],['hi','K–8','dal K all\'8'],['lo','7–3','dal 7 al 3'],
+  ['pul','🟢','Burraco pulito'],['semi','🟡','Semipulito'],['spo','🟠','Burraco sporco'],['sup','⭐','Super pulito'],['sups','✴️','Super sporco'],['rea','👑','Burraco reale'],['reas','♛','Reale sporco'],
+  ['chi','🏁','Chiusura'],['poz','🂠','Mazzetto non preso'],['need','🔒','Per chiudere serve']];
+const NEED={any:'un burraco qualsiasi',pul:'un burraco pulito',ps:'un pulito e uno sporco'};
+const BASE=[
+  {id:'casa',nome:'Regole di casa',fix:1,jk:30,two:20,a:15,hi:10,lo:5,pul:200,semi:150,spo:100,sup:0,sups:0,rea:0,reas:0,chi:100,poz:-100,need:'any'},
+  {id:'fibur',nome:'FIBUR',nota:1,fix:1,jk:30,two:20,a:15,hi:10,lo:5,pul:200,semi:0,spo:100,sup:0,sups:0,rea:0,reas:0,chi:100,poz:-100,need:'any'},
+  {id:'feburit',nome:'FE.BUR.IT.',nota:1,fix:1,jk:30,two:20,a:15,hi:10,lo:5,pul:200,semi:0,spo:100,sup:250,sups:0,rea:300,reas:0,chi:100,poz:-100,need:'any'},
+  {id:'fgb',nome:'FGB',nota:1,fix:1,jk:30,two:20,a:15,hi:10,lo:5,pul:200,semi:0,spo:100,sup:250,sups:0,rea:300,reas:0,chi:100,poz:-100,need:'any'},
+  {id:'intl',nome:'Burraco Internazionale',nota:1,fix:1,jk:30,two:20,a:15,hi:10,lo:5,pul:200,semi:0,spo:100,sup:0,sups:0,rea:0,reas:0,chi:100,poz:-100,need:'pul'},
+  {id:'fitab',nome:'FITAB',nota:1,fix:1,jk:30,two:20,a:15,hi:10,lo:5,pul:200,semi:0,spo:100,sup:250,sups:200,rea:300,reas:250,chi:100,poz:-100,need:'any'}];
+let RS={mine:[],active:'casa'};try{const v=JSON.parse(localStorage.getItem('pb-regole'));if(v&&Array.isArray(v.mine))RS=v}catch(e){}
+const allR=()=>[...BASE,...RS.mine],R=()=>allR().find(r=>r.id==RS.active)||BASE[0];
+const saveR=()=>{try{localStorage.setItem('pb-regole',JSON.stringify(RS))}catch(e){}};
+const VAL=n=>{const r=R();if(n=='DORSO')return 0;if(n=='JK')return+r.jk;const k=rankOf(n);return+(k=='2'?r.two:k=='A'?r.a:['K','Q','J','10','9','8'].includes(k)?r.hi:r.lo)};
+const TK=[null,'spo','semi','pul','sup','rea','sups','reas'];
+const BON=t=>{const r=R();return t?(+r[TK[t]]||0):0};
+const BNAME=['Nessun burraco','Burraco sporco','Burraco semipulito','Burraco pulito','Super pulito','Burraco reale','Super sporco','Reale sporco'];
+const TYPES=()=>{const r=R();return[0,1,3,2,6,4,7,5].filter(t=>t<2||t==3||+r[TK[t]]>0)};
+const ROLES=['Squadra 1','Squadra 2','Mano squadra 1','Mano squadra 2','Non contare'];
+let N=960; // misura delle foto per il modello: la scopro quando apro il modello
+let Lg=0,sess=null,img=null,cards=[],groups=[],closer=-1,pozzo=-1,why={},nDorso=0,pozzoAuto=true;
+
+/* ---------- memoria del modello ---------- */
+const db=()=>new Promise((ok,ko)=>{const r=indexedDB.open('punti-burraco',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>ok(r.result);r.onerror=ko});
+async function saveModel(buf,name){try{const d=await db();d.transaction('m','readwrite').objectStore('m').put({buf,name},'model')}catch(e){}}
+async function loadSaved(){try{const d=await db();return await new Promise(ok=>{const q=d.transaction('m').objectStore('m').get('model');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
+
+const ORT_BASE=window.ORT_BASE||new URL('ort/',location.href).href;
+const loadOrt=()=>new Promise((ok,ko)=>{if(window.ort)return ok();const e=document.createElement('script');e.src=ORT_BASE+'ort.wasm.min.js';e.onload=ok;e.onerror=()=>ko(new Error('Serve internet per scaricare il motore che legge le carte.'));document.head.appendChild(e)});
+
+function setStep(s){document.querySelectorAll('.step').forEach(e=>{const n=+e.dataset.s;e.classList.toggle('on',n==s);e.classList.toggle('done',n<s)})}
+function say(t,p,btn,step){$('gt').textContent=t;$('gp').innerHTML=p;if(btn!=null)$('go').textContent=btn;if(step)setStep(step)}
+function bar(f){const b=$('bar');b.style.display=f==null?'none':'block';b.firstChild.style.width=((f||0)*100)+'%'}
+
+let mode='model';
+$('go').onclick=()=>mode=='model'?$('fm').click():$('fp').click();
+
+async function useModel(buf,name){
+  say('Preparo il modello…','Qualche secondo, poi puoi fare la foto.',null,1);$('go').disabled=true;
+  try{await loadOrt();ort.env.wasm.wasmPaths=ORT_BASE;ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']})
+    for(const n of [960,1280,640,1024,1600]){try{await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',new Float32Array(3*n*n),[1,3,n,n])});N=n;break}catch(e){}}}
+  catch(e){sess=null;$('go').disabled=false;say('Il modello non si apre','Controlla di aver scelto il file <b>best.onnx</b>. Dettaglio: '+String(e.message||e).slice(0,140),'🤖 Scegli il modello',1);return false}
+  $('go').disabled=false;mode='photo';
+  say('Ora fotografa il tavolo','Mettiti sopra il tavolo e inquadra tutte le carte: le colonne delle due squadre, le carte rimaste in mano e il mazzetto coperto. Va bene anche una foto già fatta.','📷 Fai o scegli la foto',2);
+  $('small').innerHTML='<span>🤖 Modello: '+esc(name)+'</span><button id="chm">cambia modello</button>';
+  $('chm').onclick=()=>$('fm').click();
+  pendingPhoto().then(ok=>{if(!ok)restoreLast()});
+  return true;
+}
+$('fm').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();if(await useModel(new Uint8Array(buf),f.name))saveModel(buf,f.name);e.target.value=''};
+(async()=>{const s=await loadSaved();if(s&&s.buf)return useModel(new Uint8Array(s.buf),s.name);
+  // nell'app per il telefono il modello è già dentro: lo apro da solo
+  try{let r=await fetch('best.onnx');if(r.ok)return useModel(new Uint8Array(await r.arrayBuffer()),'modello incluso nell\'app');
+    // sul sito il modello è diviso in due pezzi (i siti gratuiti accettano file fino a 25 MB): li riunisco
+    const p=await Promise.all(['modello-1.bin','modello-2.bin'].map(async f=>{const q=await fetch(f);if(!q.ok)throw 0;return new Uint8Array(await q.arrayBuffer())}));
+    const all=new Uint8Array(p[0].length+p[1].length);all.set(p[0]);all.set(p[1],p[0].length);useModel(all,'modello incluso nell\'app')}catch(e){}})();
+
+
+/* ---------- l'ultima smazzata resta salvata: se esci dall'app la ritrovi ---------- */
+let saveT=0;
+function saveLast(){clearTimeout(saveT);saveT=setTimeout(async()=>{try{if(!img)return;
+  const photo=await new Promise(ok=>img.toBlob(ok,'image/jpeg',.85));
+  const d=await db();d.transaction('m','readwrite').objectStore('m').put({photo,cards,groups,closer,pozzo,pozzoAuto,why,nDorso,Lg,added,time:Date.now()},'last')}catch(e){}},400)}
+async function loadLast(){try{const d=await db();return await new Promise(ok=>{const q=d.transaction('m').objectStore('m').get('last');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function restoreLast(){const L=await loadLast();if(!L||!L.photo||img)return;
+  try{const bmp=await createImageBitmap(L.photo);img=document.createElement('canvas');img.width=bmp.width;img.height=bmp.height;img.getContext('2d').drawImage(bmp,0,0);
+    ({cards,groups,closer,pozzo,pozzoAuto,why,nDorso,Lg,added}=L);render();
+    const quando=new Date(L.time).toLocaleString('it-IT',{weekday:'long',hour:'2-digit',minute:'2-digit'});
+    say('Ho ripreso l\'ultima smazzata','È la foto di '+esc(quando)+', con le correzioni che avevi fatto. Puoi continuare da qui oppure fare una nuova foto.','📷 Nuova foto',3)}catch(e){}}
+/* ---------- foto e lettura ---------- */
+$('fp').onchange=e=>{const f=e.target.files[0];e.target.value='';readPhoto(f)};
+async function readPhoto(f){if(!f||!sess)return;
+  $('go').disabled=true;say('Leggo le carte…','Ci vogliono alcuni secondi. Non chiudere la pagina.',null,2);bar(.15);
+  try{
+    const bmp=await createImageBitmap(f,{imageOrientation:'from-image'});
+    const s=Math.min(1,1800/Math.max(bmp.width,bmp.height));
+    img=document.createElement('canvas');img.width=Math.round(bmp.width*s);img.height=Math.round(bmp.height*s);
+    img.getContext('2d').drawImage(bmp,0,0,img.width,img.height);bar(.35);
+    await new Promise(r=>setTimeout(r,30));
+    zg=-1;$('zoom').style.display='none';cards=await detect(img);bar(.6);cards=await zoomAces(bmp,s,cards);bar(.9);added=false;
+    build();bar(null);
+    $('go').disabled=false;
+    say(cards.length?'Controlla le carte trovate':'Non ho trovato carte',cards.length?'Ho trovato <b>'+cards.filter(c=>c.n!='DORSO').length+' carte</b>. Guarda la foto e i gruppi qui sotto: se qualcosa è sbagliato, toccalo e correggilo. I punti si aggiornano da soli.':'Prova con una foto più vicina e dall\'alto, con buona luce.','📷 Nuova foto',3);
+  }catch(err){bar(null);$('go').disabled=false;say('Qualcosa non ha funzionato','Riprova con un\'altra foto. Dettaglio: '+esc(String(err.message||err).slice(0,140)),'📷 Fai o scegli la foto',2)}
+}
+/* app Android: se il telefono ha chiuso l'app mentre era aperta la fotocamera, la foto scattata la recupero qui */
+async function pendingPhoto(){try{const b=window.AndroidFoto&&AndroidFoto.pending();if(!b)return false;
+  const r=await fetch('data:image/jpeg;base64,'+b);await readPhoto(await r.blob());return true}catch(e){return false}}
+
+/* gli assi rossi hanno un solo simbolo piccolo nell'angolo: cuori e quadri si confondono.
+   Per ognuno ritaglio un pezzo della foto originale intorno alla carta e lo faccio rileggere ingrandito;
+   tengo la seconda lettura solo se il modello è più sicuro. */
+async function zoomAces(bmp,sc,cs){
+  const W=bmp.width,H=bmp.height,S=Math.round(Math.max(W,H)*.45);
+  for(const c of cs){if(c.n!='AH'&&c.n!='AD')continue;
+    const cx=(c.x1+c.x2)/2/sc,cy=(c.y1+c.y2)/2/sc,x0=Math.round(Math.min(Math.max(0,cx-S/2),Math.max(0,W-S))),y0=Math.round(Math.min(Math.max(0,cy-S/2),Math.max(0,H-S)));
+    const cv=document.createElement('canvas');cv.width=Math.min(S,W);cv.height=Math.min(S,H);cv.getContext('2d').drawImage(bmp,x0,y0,cv.width,cv.height,0,0,cv.width,cv.height);
+    let best=null;for(const z of await detect(cv)){const q={x1:(z.x1+x0)*sc,y1:(z.y1+y0)*sc,x2:(z.x2+x0)*sc,y2:(z.y2+y0)*sc};
+      if(iou(q,c)>.4&&(!best||z.p>best.p))best=z}
+    if(best&&best.n!=c.n&&best.p>c.p){c.n=best.n;c.p=best.p;c.zoom=true}}
+  return cs;
+}
+async function detect(src){
+  const w=src.width,h=src.height,r=Math.min(N/w,N/h),nw=Math.round(w*r),nh=Math.round(h*r),px=(N-nw)>>1,py=(N-nh)>>1;
+  const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
+  g.fillStyle='rgb(114,114,114)';g.fillRect(0,0,N,N);g.imageSmoothingQuality='high';g.drawImage(src,px,py,nw,nh);
+  const d=g.getImageData(0,0,N,N).data,t=new Float32Array(3*N*N),A=N*N;
+  for(let i=0;i<A;i++){t[i]=d[i*4]/255;t[A+i]=d[i*4+1]/255;t[2*A+i]=d[i*4+2]/255}
+  const out=(await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',t,[1,3,N,N])}))[sess.outputNames[0]];
+  const [,C,M]=out.dims,o=out.data,D=[];
+  for(let j=0;j<M;j++){let b=-1,v=0;for(let k=4;k<C;k++){const s=o[k*M+j];if(s>v){v=s;b=k-4}}
+    if(v<.25)continue;const cx=o[j],cy=o[M+j],bw=o[2*M+j],bh=o[3*M+j];
+    D.push({p:v,n:nm(b),x1:(cx-bw/2-px)/r,y1:(cy-bh/2-py)/r,x2:(cx+bw/2-px)/r,y2:(cy+bh/2-py)/r})}
+  D.sort((a,b)=>b.p-a.p);const K=[];
+  for(const q of D)if(!K.some(k=>iou(q,k)>.45))K.push(q);
+  return K.map(k=>({...k,x1:Math.max(0,k.x1),y1:Math.max(0,k.y1),x2:Math.min(w,k.x2),y2:Math.min(h,k.y2)}));
+}
+const iou=(a,b)=>{const i=Math.max(0,Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1))*Math.max(0,Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1)),A=q=>(q.x2-q.x1)*(q.y2-q.y1);return i/(A(a)+A(b)-i+1e-9)};
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
+
+/* ---------- gruppi, squadre, burraco ---------- */
+const nDorsoNow=()=>cards.some(c=>c.n=='DORSO');
+function build(){
+  const face=cards.filter(c=>c.n!='DORSO');
+  const S=med(face.map(c=>Math.min(c.x2-c.x1,c.y2-c.y1)))||40,m=S*.12;
+  {const big=face.map(c=>Math.max(c.x2-c.x1,c.y2-c.y1)).sort((a,b)=>a-b);Lg=big[Math.floor(big.length*.9)]||0}
+  const P=cards.map((_,i)=>i),f=i=>P[i]==i?i:(P[i]=f(P[i]));
+  for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){const a=cards[i],b=cards[j];
+    if((a.n=='DORSO')!=(b.n=='DORSO'))continue;
+    if(linked(a,b,m))P[f(i)]=f(j)}
+  const map={};cards.forEach((c,i)=>{(map[f(i)]??=[]).push(c)});
+  const dors=cards.filter(c=>c.n=='DORSO');
+  const ctr=dors.length?{x:med(dors.map(c=>(c.x1+c.x2)/2)),y:med(dors.map(c=>(c.y1+c.y2)/2))}:{x:img.width/2,y:img.height/2};
+  // due colonne affiancate a volte si toccano con l'ultima carta (le due carte intere in fondo sembrano una fila):
+  // se un gruppo è fatto di due o più file parallele ben staccate, lo divido
+  function splitPar(cs){if(cs.length<4||cs[0].n=='DORSO')return[cs];
+    const w=Math.max(...cs.map(c=>c.x2))-Math.min(...cs.map(c=>c.x1)),h=Math.max(...cs.map(c=>c.y2))-Math.min(...cs.map(c=>c.y1));
+    for(const vert of h>=w?[true,false]:[false,true]){
+      const cr=c=>vert?(c.x1+c.x2)/2:(c.y1+c.y2)/2,size=med(cs.map(c=>vert?c.x2-c.x1:c.y2-c.y1));
+      const o=[...cs].sort((a,b)=>cr(a)-cr(b));let cut=-1,gmax=0;
+      for(let i=1;i<o.length;i++){const gp=cr(o[i])-cr(o[i-1]);if(gp>gmax){gmax=gp;cut=i}}
+      if(gmax>.6*size&&cut>=2&&o.length-cut>=2)return[...splitPar(o.slice(0,cut)),...splitPar(o.slice(cut))]}
+    return[cs]}
+  groups=Object.values(map).flatMap(splitPar).map(cs=>{
+    const g={cs,x1:Math.min(...cs.map(c=>c.x1)),y1:Math.min(...cs.map(c=>c.y1)),x2:Math.max(...cs.map(c=>c.x2)),y2:Math.max(...cs.map(c=>c.y2))};
+    g.cx=(g.x1+g.x2)/2;g.cy=(g.y1+g.y2)/2;g.dorso=cs[0].n=='DORSO';order(g,ctr);return g});
+  // in colonna a terra non esistono gruppi di 1 o 2 carte: se un pezzetto è allineato a una colonna vicina, è la sua coda
+  for(let again=true;again;){again=false;
+    for(const sm of groups){if(again||sm.dorso||sm.cs.length>=3||(sm.cs.length==2&&sm.row))continue;const lim=sm.cs.length==1?.3:.6;
+      let best=null,bd=1e18;
+      // anche due carte in colonna più una carta vicina e allineata fanno un gruppo: due carte sole non si possono calare
+      for(const G of groups){if(G===sm||G.dorso||G.row||G.cs.length+sm.cs.length<3||(G.cs.length<3&&G.cs.length<=sm.cs.length))continue;
+        // con due sole carte non si capisce se la colonna è verticale o orizzontale: provo tutte e due
+        for(const v of G.cs.length<3?[true,false]:[G.vert]){const ov=v?Math.min(G.x2,sm.x2)-Math.max(G.x1,sm.x1):Math.min(G.y2,sm.y2)-Math.max(G.y1,sm.y1);
+        const wd=v?Math.min(G.x2-G.x1,sm.x2-sm.x1):Math.min(G.y2-G.y1,sm.y2-sm.y1);
+        const gap=v?Math.max(0,sm.y1-G.y2,G.y1-sm.y2):Math.max(0,sm.x1-G.x2,G.x1-sm.x2);
+        if(ov>=.5*wd&&gap<lim*(Lg||100)&&gap<bd){bd=gap;best=G}}}
+      if(best){best.cs.push(...sm.cs);best.x1=Math.min(best.x1,sm.x1);best.y1=Math.min(best.y1,sm.y1);best.x2=Math.max(best.x2,sm.x2);best.y2=Math.max(best.y2,sm.y2);
+        best.cx=(best.x1+best.x2)/2;best.cy=(best.y1+best.y2)/2;order(best,ctr);groups=groups.filter(x=>x!==sm);again=true}}}
+  // file di mano un po' staccate: se sono allineate e vicine diventano una fila sola
+  for(let again=true;again;){again=false;
+    for(const a of groups)for(const b of groups){if(a===b||!a.row||!b.row||a.dorso||b.dorso||again)continue;
+      const L=Math.max(...[...a.cs,...b.cs].map(q=>Math.max(q.x2-q.x1,q.y2-q.y1)));
+      const oy=Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1),ox=Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1);
+      const h=Math.min(a.y2-a.y1,b.y2-b.y1),w=Math.min(a.x2-a.x1,b.x2-b.x1);
+      if((oy>.6*h&&ox>-.8*L)||(ox>.6*w&&oy>-.8*L&&a.vert&&b.vert&&a.cs.length>1)){
+        const cs=[...a.cs,...b.cs],g={cs,x1:Math.min(a.x1,b.x1),y1:Math.min(a.y1,b.y1),x2:Math.max(a.x2,b.x2),y2:Math.max(a.y2,b.y2),dorso:false};
+        g.cx=(g.x1+g.x2)/2;g.cy=(g.y1+g.y2)/2;order(g,ctr);g.row=true;groups=groups.filter(x=>x!==a&&x!==b);groups.push(g);again=true}}}
+  // in una colonna di carte uguali (tris, poker…) una carta letta diversa è quasi sempre un errore di lettura
+  for(const g of groups){if(g.dorso||g.row||g.cs.length<3)continue;g.fix=[];g.sfix=[];g.rfix=[];
+    const real=g.cs.filter(c=>c.n!='JK'&&rankOf(c.n)!='2'),cnt={};real.forEach(c=>cnt[rankOf(c.n)]=(cnt[rankOf(c.n)]||0)+1);
+    const top=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0];
+    // gli avversari controllano ciò che si cala: in un gruppo dove la maggioranza ha lo stesso valore, le altre carte
+    // (tranne 2 e jolly) hanno per forza quel valore. Se però sono tutte dello stesso seme potrebbe essere una scala: lì decide la regola delle scale.
+    const oneSuit=new Set(real.map(c=>suitOf(c.n))).size==1;
+    // tutte dello stesso seme con solo due uguali: non può essere un tris (servirebbero tre carte identiche, e i mazzi sono due),
+    // quindi è una scala con una carta letta male: lì decide la regola delle scale.
+    if(top&&cnt[top]>=2&&cnt[top]*2>real.length&&!(oneSuit&&cnt[top]<3))for(const c of real)if(rankOf(c.n)!=top){const nn=top+suitOf(c.n);if(g.cs.filter(o=>o.n==nn).length>=2)continue;const was=c.n;c.n=nn;c.fixed=1;g.fix.push(was+' → '+c.n)}
+    // in una scala tutte le carte sono dello stesso seme: se una sola (o poche) ha un seme diverso, quasi sempre l'ho letto male.
+    // Gli avversari controllano ciò che si cala, quindi un seme sbagliato davvero è rarissimo. I 2 e i jolly non li tocco: possono essere matte.
+    // in una scala non possono esserci due carte dello stesso valore: gli avversari se ne accorgerebbero.
+    // Se ne vedo due, una l'ho letta male: le carte della scala salgono (o scendono) di uno a ogni posto,
+    // quindi dal posto della carta ricavo il valore giusto. Contano anche i posti occupati da matte.
+    {const pos=g.cs.map((c,j)=>({c,j})).filter(o=>real.includes(o.c)),hi=real.some(c=>['10','J','Q','K'].includes(rankOf(c.n)));
+     const num=c=>{const r=rankOf(c.n);return r=='A'?(hi?14:1):rv(r)},R2=v=>v==14||v==1?'A':v==11?'J':v==12?'Q':v==13?'K':String(v);
+     const dup=r=>real.filter(o=>rankOf(o.n)==r).length>1;
+     if(real.length>=3&&real.some(c=>dup(rankOf(c.n)))){let best=null;
+       for(const d of[1,-1]){const off={};pos.forEach(o=>{const a=num(o.c)-d*o.j;off[a]=(off[a]||0)+1});
+         const a=+Object.keys(off).sort((x,y)=>off[y]-off[x])[0];if(!best||off[a]>best.n)best={d,a,n:off[a]}}
+       if(best.n>=Math.min(3,real.length-1)&&real.length-best.n<=Math.max(1,Math.floor(real.length/4)))
+         for(const o of pos){const want=best.a+best.d*o.j;if(want<1||want>14||num(o.c)==want||!dup(rankOf(o.c.n)))continue;
+           const nn=R2(want)+suitOf(o.c.n);if(g.cs.some(x=>x!==o.c&&x.n==nn))continue;const was=o.c.n;o.c.n=nn;o.c.fixed=1;(g.rfix=g.rfix||[]).push(was+' → '+nn)}}}
+    const distinct=new Set(real.map(c=>rankOf(c.n))).size;
+    if(real.length>=3&&distinct==real.length){const sc={};real.forEach(c=>sc[suitOf(c.n)]=(sc[suitOf(c.n)]||0)+1);
+      const ms=Object.keys(sc).sort((x,y)=>sc[y]-sc[x])[0];
+      if(sc[ms]>=3&&real.length-sc[ms]<=Math.max(1,Math.floor(real.length/4)))for(const c of real)if(suitOf(c.n)!=ms){
+        const nn=rankOf(c.n)+ms;if(g.cs.some(o=>o!==c&&o.n==nn))continue;const was=c.n;c.n=nn;c.fixed=1;(g.sfix=g.sfix||[]).push(was+' → '+c.n)}}}
+  const melds=groups.filter(g=>!g.dorso&&g.cs.length>=3&&!g.row),small=groups.filter(g=>!g.dorso&&g.cs.length<3);
+  // due squadre: stanno su due lati vicini del tavolo, quindi le colonne di una sono verticali
+  // nella foto e quelle dell'altra orizzontali. Squadra 1 = colonne verticali.
+  const tm=new Map();melds.forEach(g=>tm.set(g,g.vert?0:1));let byOri=true;
+  if(melds.length>1&&new Set(tm.values()).size<2){byOri=false; // tutte uguali: divido in due blocchi vicini
+    let A=melds[0],B=melds[0],best=-1;for(const p of melds)for(const q of melds){const d=(p.cx-q.cx)**2+(p.cy-q.cy)**2;if(d>best){best=d;A=p;B=q}}
+    melds.forEach(g=>tm.set(g,(g.cx-A.cx)**2+(g.cy-A.cy)**2<=(g.cx-B.cx)**2+(g.cy-B.cy)**2?0:1))}
+  const C=[0,1].map(t=>{const m=melds.filter(g=>tm.get(g)==t);return m.length?{x:med(m.map(g=>g.cx)),y:med(m.map(g=>g.cy))}:null});
+  const fc=groups.filter(g=>!g.dorso);
+  const box={x1:Math.min(...fc.map(g=>g.x1)),y1:Math.min(...fc.map(g=>g.y1)),x2:Math.max(...fc.map(g=>g.x2)),y2:Math.max(...fc.map(g=>g.y2))};
+  const tc=nDorsoNow()?ctr:{x:(box.x1+box.x2)/2,y:(box.y1+box.y2)/2},hx=(box.x2-box.x1)/2||1,hy=(box.y2-box.y1)/2||1;
+  // lato del tavolo davanti a cui sta un gruppo: N e S per la squadra con le colonne verticali (1), E e O per l'altra (2)
+  const sideOf=g=>{const dx=(g.cx-tc.x)/hx,dy=(g.cy-tc.y)/hy;return Math.abs(dy)>=Math.abs(dx)?(dy<0?'N':'S'):(dx<0?'O':'E')};
+  // di chi sono le carte in mano: lo dice il verso delle carte, non il punto del tavolo.
+  // Chi siede in alto o in basso (squadra 1) vede le carte dritte: la sua fila è orizzontale nella foto.
+  // Chi siede a sinistra o a destra (squadra 2) le vede girate: la sua fila è verticale nella foto.
+  const handTeam=g=>{if(!byOri){g.side=sideOf(g);return near(g)}
+    const t=g.cs.length==1?(g.vert?0:1):(g.vert?1:0);
+    g.side=t==0?(g.cy<tc.y?'N':'S'):(g.cx<tc.x?'O':'E');return t};
+  const near=g=>{if(tm.has(g))return tm.get(g);if(!C[0])return 1;if(!C[1])return 0;return (g.cx-C[0].x)**2+(g.cy-C[0].y)**2<=(g.cx-C[1].x)**2+(g.cy-C[1].y)**2?0:1};
+  for(const g of groups){
+    if(g.dorso){g.role=4;continue}
+    const t=g.cs.length>=3&&!g.row?near(g):handTeam(g);g.role=g.cs.length>=3&&!g.row?t:2+t;g.type=guess(g)}
+  // chi ha chiuso: è l'unico giocatore senza carte in fila davanti a sé.
+  // Le carte in mano stanno davanti a 3 giocatori: 2 della squadra che non ha chiuso, 1 di quella che ha chiuso.
+  const sides=[new Set(),new Set()];groups.forEach(g=>{if(g.role==2||g.role==3)sides[g.role-2].add(g.side||'?')});
+  if(byOri&&sides[0].size!=sides[1].size){closer=sides[0].size<sides[1].size?0:1;
+    why.closer='Indovinato: il lato del tavolo senza carte in fila è quello di chi ha chiuso ('+tn(closer)+').'}
+  else if(!byOri&&!!sides[0].size!=!!sides[1].size){closer=sides[0].size?1:0;why.closer='Indovinato: è la squadra senza carte in mano.'}
+  else{closer=-1;why.closer=sides[0].size+sides[1].size?'Non riesco a capire da quale lato mancano le carte in fila: scegli tu chi ha chiuso.':'Non vedo carte in mano: scegli tu chi ha chiuso.'}
+  nDorso=groups.filter(g=>g.dorso).length;pozzoAuto=true;
+  render();
+}
+/* due carte sono della stessa combinazione se una copre l'altra lungo la colonna (o la riga):
+   almeno una delle due è una striscia più corta lungo la fila che di traverso */
+function linked(a,b,m){
+  const W=q=>q.x2-q.x1,H=q=>q.y2-q.y1;
+  const ox=Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1),oy=Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1);
+  if(a.n=='DORSO')return ox>-m&&oy>-m;
+  const col=ox>=.6*Math.min(W(a),W(b))&&oy>-m&&(H(a)<W(a)||H(b)<W(b));
+  const row=oy>=.6*Math.min(H(a),H(b))&&ox>-m&&(W(a)<H(a)||W(b)<H(b));
+  return col||row;
+}
+/* posto di ogni carta lungo la fila o la colonna: conta il bordo dalla parte da cui le carte si sovrappongono,
+   non il centro (l'ultima carta è intera e il suo centro cade più in là del suo posto) */
+function posKey(cs,vert){const a=vert?'y1':'x1',b=vert?'y2':'x2';if(cs.length<2)return c=>c[a];
+  const size=c=>(c.x2-c.x1)*(c.y2-c.y1),big=cs.reduce((m,c)=>size(c)>size(m)?c:m,cs[0]);
+  const atEnd=big[b]>=Math.max(...cs.map(c=>c[b]))-1;return atEnd?(c=>c[a]):(c=>c[b])}
+function order(g,ctr){
+  g.vert=(g.y2-g.y1)>=(g.x2-g.x1);
+  const k=g.vert?'y':'x',c=g.vert?ctr.y:ctr.x;
+  {const key=posKey(g.cs,g.vert),lo=Math.min(...g.cs.map(q=>q[k+'1'])),hi=Math.max(...g.cs.map(q=>q[k+'2'])),fromLo=Math.abs(lo-c)<=Math.abs(hi-c);
+   g.cs.sort((a,b)=>fromLo?key(a)-key(b):key(b)-key(a))}
+  const cross=q=>g.vert?q.x2-q.x1:q.y2-q.y1,mc=med(g.cs.map(cross));
+  g.cs.forEach(q=>q.side=g.cs.length>=3&&cross(q)>mc*1.3);
+  // colonna (carte calate): di traverso alla fila si vede il lato corto della carta;
+  // fila orizzontale (carte in mano): le carte sono affiancate e di traverso si vede il lato lungo
+  let L=Math.max(...g.cs.map(q=>Math.max(q.x2-q.x1,q.y2-q.y1)));
+  const edge=g.x1<4||g.y1<4||g.x2>img.width-4||g.y2>img.height-4; // carta tagliata dal bordo della foto
+  L=Math.max(L,Lg*(edge?1:.95)); // misura di una carta intera, anche se nel gruppo si vedono solo strisce
+  g.row=g.cs.length<2||mc>L*.86;
+}
+// il tipo di burraco si decide dalle carte, non dalla carta di traverso (non tutti i tavoli la mettono uguale)
+const RV={A:1,J:11,Q:12,K:13};const rv=r=>RV[r]||+r;
+function guess(g){
+  const ns=g.cs.map(c=>c.n),n=ns.length;g.warn='';
+  const a=analyze(ns);
+  if(!a.ok){g.warn=a.msg;g.tw='';return 0}
+  if(n<7){g.tw='Meno di 7 carte: non è ancora un burraco.';return 0}
+  const k=a.set?'uguali':'in scala',r=R(),C=[];
+  // tutti i tipi possibili per questa combinazione; vince quello che nel regolamento vale di più
+  if(!a.w){C.push([3,n+' carte '+k+', senza matta: pulito.']);
+    if(n>7)C.push([4,n+' carte '+k+' senza matta (più di 7): super pulito.']);
+    if(!a.set&&n>=13)C.push([5,'Tutte le 13 carte in scala dello stesso seme, senza matta: burraco reale.'])}
+  else{C.push([1,a.hole?'La matta sostituisce una carta che manca nella scala: sporco.':'Senza la matta le carte '+(a.set?'uguali':'in scala')+' sono '+a.clean+': sporco.']);
+    if(a.clean>=7&&!a.hole)C.push([2,a.set?a.clean+' carte uguali più la matta: semipulito.':a.clean+' carte in scala complete, senza buchi, più la matta che non sostituisce nessuna carta: semipulito.']);
+    if(n>7)C.push([6,n+' carte con la matta (più di 7): super sporco.']);
+    if(!a.set&&n>=13)C.push([7,'13 carte in scala, di cui una matta: reale sporco.'])}
+  const ok=C.filter(([t])=>t==1||t==3||+r[TK[t]]>0).sort((x,y)=>BON(y[0])-BON(x[0]));
+  g.tw=ok[0][1];return ok[0][0];
+}
+/* controlla la combinazione: carte uguali, oppure scala dello stesso seme con al massimo una matta
+   (jolly, o un 2 che non sta al suo posto nella scala) */
+const SNAME={S:'picche',H:'cuori',D:'quadri',C:'fiori'};
+function analyze(ns){
+  const real=ns.filter(n=>n!='JK'&&rankOf(n)!='2'),byR={},byS={};
+  real.forEach(n=>{byR[rankOf(n)]=(byR[rankOf(n)]||0)+1;byS[suitOf(n)]=(byS[suitOf(n)]||0)+1});
+  const jk=ns.filter(n=>n=='JK').length,twos=ns.filter(n=>rankOf(n)=='2');
+  const ranks=Object.keys(byR);
+  if(ranks.length<=1&&real.length){ // carte uguali
+    const w=jk+twos.length;
+    if(w>1)return{ok:false,msg:'⚠️ Ci sono '+w+' matte (jolly o 2): in una combinazione se ne può usare una sola. Controlla.'};
+    return{ok:true,set:true,w,clean:real.length}}
+  const suits=Object.keys(byS);
+  if(suits.length>1){const main=suits.sort((x,y)=>byS[y]-byS[x])[0],odd=real.filter(n=>suitOf(n)!=main);
+    if(odd.length<=2&&byS[main]>=3)return{ok:false,msg:'⚠️ '+odd.map(n=>rankOf(n)+SYM[suitOf(n)]).join(' e ')+(odd.length>1?' non sono':' non è')+' di '+SNAME[main]+' come il resto della scala: la combinazione non è valida'+(ns.length>=7?' e non è un burraco':'')+'. Controlla la carta: se l\'ho letta male, toccala e correggila.'};
+    return{ok:false,msg:'⚠️ Carte di semi diversi e di valori diversi: non è né una scala né un tris. Controlla le carte.'}}
+  const su=suits[0],vals=real.map(n=>rv(rankOf(n)));
+  if(new Set(vals).size<vals.length)return{ok:false,msg:'⚠️ Nella scala c\'è una carta ripetuta. Controlla.'};
+  let w=jk,nat=false;const V=new Set(vals);
+  for(const t of twos){if(!nat&&suitOf(t)==su&&V.has(3)&&!V.has(2)){nat=true;V.add(2)}else w++}
+  if(w>1)return{ok:false,msg:'⚠️ Ci sono '+w+' matte (jolly o 2): in una combinazione se ne può usare una sola. Controlla.'};
+  // l'asso può stare sotto il 2 o sopra il K
+  const fit=hi=>{const v=[...V].map(x=>x==1&&hi?14:x).sort((x,y)=>x-y),gaps=v[v.length-1]-v[0]+1-v.length;
+    let best=0,cur=0;for(let i=0;i<v.length;i++){cur=i&&v[i]==v[i-1]+1?cur+1:1;best=Math.max(best,cur)}return{gaps,best}};
+  const A=fit(false),B=V.has(1)?fit(true):{gaps:99,best:0},F=A.gaps<=B.gaps?A:B;
+  if(F.gaps>w)return{ok:false,msg:'⚠️ Le carte non sono in scala: manca'+(F.gaps-w>1?'no '+(F.gaps-w)+' carte':' una carta')+' in mezzo. Controlla.'};
+  // Semipulito: le carte naturali (anche il 2 al suo posto) sono già una scala completa, senza buchi, di 7 o più carte,
+  // e la matta è in più: non sostituisce nessuna carta, resta solo come ricordo che la scala era sporca.
+  // Se invece la matta copre un buco della scala, il burraco è sporco.
+  return{ok:true,set:false,w,clean:V.size,hole:F.gaps>0};
+}
+
+/* ---------- punti ---------- */
+function score(){
+  const T=[0,1].map(()=>({cal:0,bur:0,chi:0,poz:0,man:0}));
+  for(const g of groups){const v=g.cs.reduce((s,c)=>s+VAL(c.n),0);
+    if(g.role<2){T[g.role].cal+=v;T[g.role].bur+=BON(g.type)}else if(g.role<4)T[g.role-2].man-=v}
+  if(closer>=0)T[closer].chi=+R().chi;if(pozzo>=0)T[pozzo].poz=-Math.abs(+R().poz);
+  T.forEach(t=>t.tot=t.cal+t.bur+t.chi+t.poz+t.man);return T;
+}
+
+/* ---------- disegno ---------- */
+const COL=['#1f6fe0','#e0761f','#7aa0e8','#ecae7a','#8a948e'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function chip(n,side,fx){if(fx)return chip(n,side).replace('class="chip','style="border:2px solid #e0761f" class="chip');if(n=='JK')return'<span class="chip'+(side?' side':'')+'"><i>🤡</i></span>';if(n=='DORSO')return'<span class="chip'+(side?' side':'')+'" style="background:#2b4fa8;color:#fff">🂠</span>';
+  const s=suitOf(n);return'<span class="chip'+(s=='H'||s=='D'?' r':'')+(side?' side':'')+'">'+rankOf(n)+'<i>'+SYM[s]+'</i></span>'}
+/* tavolo disegnato: ogni carta letta diventa una tessera pulita al suo posto, ogni gruppo ha il bordo della squadra */
+function board(){const B=$('board'),W=B.clientWidth||360,k=W/img.width;B.style.height=Math.round(img.height*k)+'px';
+  // disegno fedele: ogni gruppo sta esattamente dove sta nella foto, con la sua direzione e la sua misura.
+  // Le carte del gruppo diventano tessere pulite tutte uguali, in fila lungo il gruppo, nell'ordine della foto.
+  // Se sono piccole basta toccare il gruppo: si apre ingrandito.
+  let h='',nOk=0,nG=0;
+  groups.forEach((G,i)=>{const pad=3;
+    if(!G.dorso){nG++;if(G.ok)nOk++}
+    h+='<div class="bg'+(G.ok?' ok':'')+'" data-g="'+i+'" style="--c:'+(G.dorso?'#b33':COL[G.role])+';left:'+((G.x1*k)-pad)+'px;top:'+((G.y1*k)-pad)+'px;width:'+((G.x2-G.x1)*k+pad*2)+'px;height:'+((G.y2-G.y1)*k+pad*2)+'px">'+(G.ok?'<span class="ck">✓</span>':'')+'</div>';
+    const gw=(G.x2-G.x1)*k,gh=(G.y2-G.y1)*k,vt=gh>gw,pk=posKey(G.cs,vt),cs=[...G.cs].sort((a,b)=>pk(a)-pk(b)),n=cs.length,gap=1;
+    cs.forEach((c,j)=>{const w=vt?gw:(gw-gap*(n-1))/n,hh=vt?(gh-gap*(n-1))/n:gh,x=G.x1*k+(vt?0:j*(w+gap)),y=G.y1*k+(vt?j*(hh+gap):0);
+      const red=/[HD]$/.test(c.n)&&c.n!='JK',two=!vt&&hh>w*1.3;
+      const t=c.n=='DORSO'?'🂠':c.n=='JK'?'🤡':two?rankOf(c.n)+'<br>'+SYM[suitOf(c.n)]:rankOf(c.n)+SYM[suitOf(c.n)];
+      const fs=Math.max(7,Math.min(15,two?Math.min(w*.5,hh*.3):Math.min(w*.38,hh*.72)));
+      h+='<div class="bc'+(red?' r':'')+(c.n=='DORSO'?' do':'')+(c.fixed||c.add?' fx':'')+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+hh+'px;font-size:'+fs+'px">'+t+'</div>'})});
+  B.innerHTML=h;$('bcount').textContent=nG?'controllati '+nOk+' su '+nG:'';
+  if(zg>=0)zoomRender();
+}
+let zg=-1;addEventListener('resize',()=>{if(img&&groups.length)board()});
+function zoomRender(){const G=groups[zg];if(!G){zg=-1;$('zoom').style.display='none';return}
+  const who=G.dorso?'Mazzetto coperto':[tn(0),tn(1),'Carte in mano di '+tn(0),'Carte in mano di '+tn(1),'Non contato'][G.role];
+  const z=$('zbox');z.style.setProperty('--c',G.dorso?'#b33':COL[G.role]);
+  z.innerHTML='<h3>Gruppo '+(zg+1)+' · '+esc(who)+'</h3><p class="why">Tocca una carta per correggerla o toglierla. Con ➕ aggiungi una carta che manca. Tocca fuori dalle carte, o il tasto qui sotto, per chiudere: il gruppo diventa controllato ✓.</p>'+
+    '<div class="zcards">'+G.cs.map((c,j)=>{const n=c.n,cl='zc'+(/[HD]$/.test(n)&&n!='JK'?' r':'')+(n=='DORSO'?' do':'')+(c.fixed||c.add?' fx':'');
+      const t=n=='DORSO'?'🂠':n=='JK'?'<i>🤡</i>':rankOf(n)+'<i>'+SYM[suitOf(n)]+'</i>';return'<button class="'+cl+'" data-zc="'+j+'" aria-label="Carta '+(j+1)+'">'+t+'</button>'}).join('')+
+    '<button class="zadd" data-za="1" aria-label="Aggiungi una carta">➕</button></div>'+
+    (G.warn&&G.role<2?'<p class="warn">'+esc(G.warn)+'</p>':'')+
+    ((G.fix&&G.fix.length)||(G.sfix&&G.sfix.length)||(G.rfix&&G.rfix.length)?'<p class="why">🔧 Le carte col bordo arancione le ho corrette io, guardale bene.</p>':'')+
+    '<button class="zdone" data-zd="1">✓ Controllato, torna al tavolo</button>';
+  $('zoom').style.display='flex'}
+function cardSheet(c){cur={c};const n=c.n;selX=n=='JK'||n=='DORSO'?n:null;selR=selX?null:rankOf(n);selS=selX?null:suitOf(n);
+  $('st').textContent='Questa carta è giusta?';$('sp').textContent='Ho letto: '+(n=='JK'?'jolly':n=='DORSO'?'carta coperta':rankOf(n)+' '+SYM[suitOf(n)])+(c.p?' (sicuro al '+Math.round(c.p*100)+'%)':'')+'. Se è sbagliata scegli quella giusta.';$('del').style.display='block';paint();$('sheet').style.display='flex'}
+$('board').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;zg=+b.dataset.g;zoomRender()};
+$('zoom').onclick=e=>{const G=groups[zg];if(!G)return;
+  const c=e.target.closest('[data-zc]');if(c){cardSheet(G.cs[+c.dataset.zc]);return}
+  if(e.target.closest('[data-za]')){cur={g:G};selR=selS=selX=null;$('st').textContent='Aggiungi una carta a questo gruppo';$('sp').textContent='Scegli il numero e il seme della carta che non avevo trovato.';$('del').style.display='none';paint();$('sheet').style.display='flex';return}
+  if(e.target.closest('.zbox')&&!e.target.closest('[data-zd]')&&e.target.closest('button'))return;
+  G.ok=true;zg=-1;$('zoom').style.display='none';render()};
+function draw(){
+  const cv=$('cv'),g=cv.getContext('2d');cv.width=img.width;cv.height=img.height;g.drawImage(img,0,0);setTimeout(board);
+  const lw=Math.max(2,img.width/500),fs=Math.max(12,img.width/70);
+  groups.forEach((G,i)=>{const c=COL[G.role];g.lineWidth=lw*2.2;g.strokeStyle=c;g.strokeRect(G.x1-lw*3,G.y1-lw*3,G.x2-G.x1+lw*6,G.y2-G.y1+lw*6);
+    g.font='800 '+fs*1.2+'px Figtree,sans-serif';const t=G.dorso?'🂠':String(i+1),tw=g.measureText(t).width+fs*.8;
+    g.fillStyle=c;g.fillRect(G.x1-lw*3,G.y1-lw*3-fs*1.5,tw,fs*1.5);g.fillStyle='#fff';g.fillText(t,G.x1-lw*3+fs*.4,G.y1-lw*3-fs*.35)});
+  for(const c of cards){g.lineWidth=lw;g.strokeStyle='#ffffffcc';g.strokeRect(c.x1,c.y1,c.x2-c.x1,c.y2-c.y1);
+    const t=c.n=='DORSO'?'':c.n.replace(/[SHDC]$/,s=>SYM[s]);if(!t)continue;g.font='800 '+fs+'px Figtree,sans-serif';
+    const w=g.measureText(t).width+fs*.5,x=Math.min(c.x2-w,c.x1+lw),y=c.y1+lw;
+    g.fillStyle=c.add?'#1d9a55':'#ffffffee';g.fillRect(x,y,w,fs*1.25);g.fillStyle=c.add?'#fff':(/[HD]$/.test(c.n)?'#d22b3a':'#111');g.fillText(t,x+fs*.25,y+fs*1.02)}
+}
+function closeWarn(){
+  if(closer<0)return'';const r=R(),bt=groups.filter(g=>g.role==closer).map(g=>g.type||0);
+  const clean=bt.some(t=>t==3||t==4||t==5),dirty=bt.some(t=>t==1||t==2||t==6||t==7);
+  const ok=r.need=='pul'?clean:r.need=='ps'?clean&&dirty:clean||dirty;
+  return ok?'':'<p class="warn">⚠️ Per chiudere serve '+NEED[r.need]+', ma per '+esc(tn(closer))+' non lo vedo. Controlla chi ha chiuso o il tipo dei suoi burraco.</p>';
+}
+/* ---------- diario della partita ---------- */
+let GM={names:['','','',''],goal:2005,rows:[]},ARC=[],added=false;
+try{const v=JSON.parse(localStorage.getItem('pb-partita'));if(v&&Array.isArray(v.rows))GM=v}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('pb-archivio'));if(Array.isArray(v))ARC=v}catch(e){}
+const saveG=()=>{try{localStorage.setItem('pb-partita',JSON.stringify(GM));localStorage.setItem('pb-archivio',JSON.stringify(ARC))}catch(e){}};
+const tn=(i,g=GM)=>{const a=g.names.slice(i*2,i*2+2).map(x=>x.trim()).filter(Boolean);return a.length?a.join(' e '):'Squadra '+(i+1)};
+const day=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+function table(g){const t=[0,0];
+  return '<thead><tr><th>Smazzata</th><th>'+esc(tn(0,g))+'</th><th>'+esc(tn(1,g))+'</th></tr></thead><tbody>'+
+  g.rows.map((r,i)=>{t[0]+=r[0];t[1]+=r[1];return'<tr><td>'+(i+1)+'ª</td><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+
+  '</tbody><tfoot><tr><td>Totale</td><td>'+t[0]+'</td><td>'+t[1]+'</td></tr></tfoot>'}
+const totals=g=>g.rows.reduce((t,r)=>[t[0]+r[0],t[1]+r[1]],[0,0]);
+function grender(){
+  GM.names.forEach((v,i)=>{if(document.activeElement!==$('n'+i))$('n'+i).value=v});if(document.activeElement!==$('goal'))$('goal').value=GM.goal;
+  const t=totals(GM);$('gsum').textContent=GM.rows.length?tn(0)+' '+t[0]+' – '+t[1]+' '+tn(1):'nessuna smazzata ancora';
+  $('diary').innerHTML=GM.rows.length?table(GM):'';
+  const w=t[0]>=GM.goal||t[1]>=GM.goal?(t[0]>t[1]?0:t[1]>t[0]?1:-1):-2;
+  $('gwin').innerHTML=w>=0?'🏆 <b>Vince '+esc(tn(w))+'!</b> Tocca «Chiudi e archivia la partita» per salvarla e cominciarne una nuova.':w==-1?'Pari oltre il traguardo: si gioca un\'altra smazzata.':
+    GM.rows.length?'Dopo ogni smazzata tocca «Aggiungi questa smazzata alla partita» sotto i punti.':'Scrivi i nomi (se vuoi), poi fotografa la prima smazzata.';
+  $('gundo').style.display=GM.rows.length?'':'none';$('gend').style.display=GM.rows.length?'':'none';
+  $('acount').textContent=ARC.length?'('+ARC.length+')':'';
+  $('alist').innerHTML=ARC.length?ARC.map((g,i)=>{const t=totals(g);return'<details class="ag"><summary>'+esc(day(g.end))+' · '+esc(tn(0,g))+' <b>'+t[0]+'</b> – <b>'+t[1]+'</b> '+esc(tn(1,g))+'</summary><div class="scroll"><table id="diary">'+table(g)+'</table></div><button class="lite" data-ad="'+i+'">🗑 Elimina questa partita</button></details>'}).join(''):'<p class="why">Qui troverai le partite finite.</p>';
+  if(groups.length){$('addg').disabled=added;$('addg').textContent=added?'✔ Smazzata aggiunta alla partita ('+GM.rows.length+'ª)':'➕ Aggiungi questa smazzata alla partita'}
+}
+[0,1,2,3].forEach(i=>$('n'+i).oninput=e=>{GM.names[i]=e.target.value;saveG();grender();if(groups.length)render()});
+$('goal').onchange=e=>{GM.goal=Math.max(1,+e.target.value||2005);saveG();grender()};
+$('addg').onclick=()=>{if(added)return;const T=score();GM.rows.push([T[0].tot,T[1].tot]);if(!GM.start)GM.start=Date.now();added=true;saveG();grender();saveLast();$('game').open=true};
+$('gundo').onclick=()=>{GM.rows.pop();added=false;saveG();grender()};
+$('gend').onclick=()=>{if(!GM.rows.length)return;ARC.unshift({...GM,end:Date.now()});GM={names:[...GM.names],goal:GM.goal,rows:[]};added=false;saveG();grender();$('arch').open=true};
+$('alist').onclick=e=>{const b=e.target.closest('[data-ad]');if(!b)return;
+  if(b.dataset.sure){ARC.splice(+b.dataset.ad,1);saveG();grender()}else{b.dataset.sure=1;b.textContent='🗑 Tocca di nuovo per eliminarla davvero'}};
+grender();
+function rrender(){
+  const r=R();$('rname').textContent=r.nome;
+  $('rtab').innerHTML='<tr><th>Regolamento</th>'+RCOLS.map(([k,i,t])=>'<th><span class="k">'+i+'</span><br>'+t+'</th>').join('')+'<th></th></tr>'+
+  allR().map(x=>'<tr class="'+(x.id==RS.active?'on':'')+'"><td><button class="pick" data-u="'+esc(x.id)+'" aria-label="Usa '+esc(x.nome)+'">'+(x.id==RS.active?'🔘':'◯')+'</button> '+
+    (x.fix?esc(x.nome)+(x.nota?'<br><small class="mute">valori base da verificare</small>':''):'<input class="nm" data-e="'+esc(x.id)+'" data-k="nome" value="'+esc(x.nome)+'">')+'</td>'+
+    RCOLS.map(([k])=>'<td>'+(k=='need'?(x.fix?esc(NEED[x[k]]):'<button data-n="'+esc(x.id)+'">'+esc(NEED[x[k]])+' ↻</button>'):
+      (x.fix?(+x[k]?esc(x[k]):'—'):'<input type="number" inputmode="numeric" data-e="'+esc(x.id)+'" data-k="'+k+'" value="'+esc(x[k]??0)+'">'))+'</td>').join('')+
+    '<td>'+(x.fix?'':'<button data-d="'+esc(x.id)+'" aria-label="Elimina">🗑</button>')+'</td></tr>').join('');
+}
+function rulesChanged(){saveR();rrender();if(groups.length){groups.forEach(g=>{if(g.tw!='Scelto da te.'&&!g.dorso)g.type=guess(g)});render()}}
+$('rtab').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.u){RS.active=b.dataset.u;rulesChanged()}
+  else if(b.dataset.n){const x=RS.mine.find(r=>r.id==b.dataset.n);x.need={any:'pul',pul:'ps',ps:'any'}[x.need]||'any';rulesChanged()}
+  else if(b.dataset.d){RS.mine=RS.mine.filter(r=>r.id!=b.dataset.d);if(RS.active==b.dataset.d)RS.active='casa';rulesChanged()}};
+$('rtab').onchange=e=>{const i=e.target;if(!i.dataset.e)return;const x=RS.mine.find(r=>r.id==i.dataset.e);if(!x)return;
+  x[i.dataset.k]=i.dataset.k=='nome'?(i.value.trim()||'Senza nome'):(+i.value||0);rulesChanged()};
+$('radd').onclick=()=>{const b=R(),x={...b,id:'r'+Date.now(),nome:'Mio regolamento '+(RS.mine.length+1)};delete x.fix;RS.mine.push(x);RS.active=x.id;rulesChanged()};
+rrender();
+function autoPozzo(){
+  if(!pozzoAuto)return;
+  if(!nDorso){pozzo=-1;why.pozzo='Non vedo il mazzetto coperto al centro: il pozzetto l\'hanno preso tutti e due.';return}
+  if(closer<0){pozzo=-1;why.pozzo='Vedo il mazzetto coperto al centro: chi non ha chiuso non ha preso il pozzetto. Indica chi ha chiuso.';return}
+  pozzo=1-closer;why.pozzo='Vedo il mazzetto coperto al centro: la squadra che non ha chiuso non ha preso il pozzetto.';
+}
+function render(){
+  autoPozzo();setTimeout(grender);saveLast();
+  $('view').style.display=$('res').style.display='block';draw();
+  const T=score(),row=(l,v)=>v?'<li><span>'+l+'</span><b>'+(v>0?'+':'')+v+'</b></li>':'';
+  $('tot').innerHTML=T.map((t,i)=>'<div class="team t'+(i+1)+'"><h3>'+esc(tn(i))+'</h3><div class="big">'+t.tot+'</div><ul>'+
+    row('Carte calate',t.cal)+row('Burraco',t.bur)+row('Chiusura',t.chi)+row('Pozzetto non preso',t.poz)+row('Carte in mano',t.man)+'</ul></div>').join('');
+  const who=v=>v<0?'Nessuna':tn(v);
+  $('opts').innerHTML='<div class="opt"><span>🏁 Chi ha chiuso</span><button class="cyc" id="oc">'+who(closer)+'<small>tocca per cambiare</small></button></div><p class="why">'+esc(why.closer)+'</p>'+
+    closeWarn()+
+    '<div class="opt"><span>🂠 Pozzetto non preso da</span><button class="cyc" id="op">'+who(pozzo)+'<small>tocca per cambiare</small></button></div><p class="why">'+esc(why.pozzo)+'</p>'+
+    (pozzo>=0&&pozzo==closer?'<p class="warn">⚠️ Chi chiude ha per forza preso il mazzetto: controlla.</p>':'');
+  $('oc').onclick=()=>{closer=closer==1?-1:closer+1;why.closer='Scelto da te.';render()};
+  $('op').onclick=()=>{pozzoAuto=false;pozzo=pozzo==1?-1:pozzo+1;why.pozzo='Scelto da te.';render()};
+  $('groups').innerHTML=groups.map((G,i)=>{if(G.dorso)return'';const v=G.cs.reduce((s,c)=>s+VAL(c.n),0),pts=G.role<2?v+BON(G.type):G.role<4?-v:0;
+    return'<div class="grp" style="--c:'+COL[G.role]+'"><header><b>Gruppo '+(i+1)+' · '+G.cs.length+' carte</b><em>'+(G.role==4?'—':(pts>0?'+':'')+pts)+'</em></header>'+
+    '<div class="chips">'+G.cs.map(c=>chip(c.n,c.side,c.fixed)).join('')+'</div><div class="btns">'+
+    '<button class="cyc" data-r="'+i+'">'+[tn(0),tn(1),'Mano di '+tn(0),'Mano di '+tn(1),'Non contare'][G.role]+'<small>di chi è · tocca per cambiare</small></button>'+
+    (G.role<2?'<button class="cyc" data-t="'+i+'">'+BNAME[G.type||0]+'<small>tocca per cambiare</small></button>':'')+'</div>'+
+    (G.role<2&&G.warn?'<p class="warn">'+esc(G.warn)+'</p>':'')+(G.role<2&&G.tw?'<p class="why">'+esc(G.tw)+'</p>':'')+
+    (G.fix&&G.fix.length?'<p class="why">🔧 Ho corretto il valore: '+esc(G.fix.map(f=>f.replace(/[SHDC]\b/g,x=>SYM[x])).join(', '))+': nel gruppo la maggioranza delle carte ha questo valore, e gli avversari non avrebbero lasciato calare una carta diversa. Se non è giusto, tocca la carta e correggila.</p>':'')+
+    (G.rfix&&G.rfix.length?'<p class="why">🔧 Ho corretto il valore: '+esc(G.rfix.map(f=>f.replace(/[SHDC]\b/g,x=>SYM[x])).join(', '))+'. In una scala non ci sono due carte uguali: ho messo il valore che va in quel posto. Se non è giusto, tocca la carta e correggila.</p>':'')+
+    (G.sfix&&G.sfix.length?'<p class="why">🔧 Ho corretto il seme: '+esc(G.sfix.map(f=>f.replace(/[SHDC]\b/g,x=>SYM[x])).join(', '))+'. Le altre carte della scala sono tutte dello stesso seme. Se la carta era davvero diversa, toccala e rimettila com\'era.</p>':'')+'</div>'}).join('');
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const G=groups[b.dataset.r];G.role=(G.role+1)%5;render()});
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const G=groups[b.dataset.t];{const L=TYPES();G.type=L[(L.indexOf(G.type||0)+1)%L.length]}G.tw='Scelto da te.';render()});
+}
+
+/* ---------- correzione con un tocco ---------- */
+let cur=null,selR=null,selS=null,selX=null;
+$('ranks').innerHTML=RK.map(r=>'<button data-k="'+r+'">'+r+'</button>').join('');
+$('suits').innerHTML=SU.split('').map(s=>'<button data-s="'+s+'" class="'+(s=='H'||s=='D'?'r':'')+'" aria-label="'+({S:'picche',H:'cuori',D:'quadri',C:'fiori'}[s])+'">'+SYM[s]+'</button>').join('');
+function paint(){document.querySelectorAll('#ranks button').forEach(b=>b.classList.toggle('sel',!selX&&b.dataset.k==selR));
+  document.querySelectorAll('#suits button').forEach(b=>b.classList.toggle('sel',!selX&&b.dataset.s==selS));
+  $('bjk').classList.toggle('sel',selX=='JK');$('bdo').classList.toggle('sel',selX=='DORSO');
+  $('bjk').style.borderColor=selX=='JK'?'var(--red)':'';$('bdo').style.borderColor=selX=='DORSO'?'var(--red)':'';
+  $('ok').disabled=!(selX||(selR&&selS))}
+$('ranks').onclick=e=>{const k=e.target.dataset.k;if(k){selR=k;selX=null;paint()}};
+$('suits').onclick=e=>{const s=e.target.closest('button')?.dataset.s;if(s){selS=s;selX=null;paint()}};
+$('bjk').onclick=()=>{selX='JK';paint()};$('bdo').onclick=()=>{selX='DORSO';paint()};
+const close=()=>{$('sheet').style.display='none';cur=null};
+$('x').onclick=close;$('sheet').onclick=e=>{if(e.target.id=='sheet')close()};
+$('cv').onclick=e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)*img.width/r.width,y=(e.clientY-r.top)*img.height/r.height;
+  const hit=cards.filter(c=>x>=c.x1&&x<=c.x2&&y>=c.y1&&y<=c.y2).sort((a,b)=>(a.x2-a.x1)*(a.y2-a.y1)-(b.x2-b.x1)*(b.y2-b.y1))[0];
+  if(hit){cardSheet(hit);return}
+  else{cur={x,y};selR=selS=selX=null;$('st').textContent='Aggiungi una carta qui';$('sp').textContent='Scegli il numero e il seme della carta che non avevo trovato.';$('del').style.display='none'}
+  paint();$('sheet').style.display='flex'};
+$('ok').onclick=()=>{if(!cur)return;const n=selX||selR+selS;
+  if(cur.g){const G=cur.g,last=G.cs[G.cs.length-1],prev=G.cs[G.cs.length-2]||last,w=last.x2-last.x1,h=last.y2-last.y1;
+    let dx=(last.x1+last.x2-prev.x1-prev.x2)/2,dy=(last.y1+last.y2-prev.y1-prev.y2)/2;if(!dx&&!dy){if(G.vert)dy=h*.6;else dx=w*.6}
+    const c={n,p:0,add:1,x1:last.x1+dx,y1:last.y1+dy,x2:last.x2+dx,y2:last.y2+dy};cards.push(c);G.cs.push(c);
+    G.x1=Math.min(G.x1,c.x1);G.y1=Math.min(G.y1,c.y1);G.x2=Math.max(G.x2,c.x2);G.y2=Math.max(G.y2,c.y2);if(G.tw!='Scelto da te.')G.type=guess(G);render()}
+  else if(cur.c){const was=cur.c.n;cur.c.n=n;cur.c.p=0;cur.c.fixed=0;if((was=='DORSO')!=(n=='DORSO'))build();else{const G=groups.find(g=>g.cs.includes(cur.c));if(G&&G.tw!='Scelto da te.')G.type=guess(G);render()}}
+  else{const face=cards.filter(c=>c.n!='DORSO'),w=med(face.map(c=>c.x2-c.x1))||60,h=med(face.map(c=>c.y2-c.y1))||40;
+    const c={n,p:0,add:1,x1:cur.x-w/2,y1:cur.y-h/2,x2:cur.x+w/2,y2:cur.y+h/2};
+    let G=null,bd=1e18;for(const g of groups){if(g.dorso!=(n=='DORSO'))continue;const dx=Math.max(g.x1-cur.x,0,cur.x-g.x2),dy=Math.max(g.y1-cur.y,0,cur.y-g.y2),d=dx*dx+dy*dy;if(d<bd){bd=d;G=g}}
+    cards.push(c);
+    if(G&&bd<(Math.max(w,h)*1.5)**2){G.cs.push(c);G.x1=Math.min(G.x1,c.x1);G.y1=Math.min(G.y1,c.y1);G.x2=Math.max(G.x2,c.x2);G.y2=Math.max(G.y2,c.y2);
+      const k=G.vert?'y':'x',d0=G.cs[0],c0=(d0[k+'1']+d0[k+'2'])/2,dir=G.cs.length>1?Math.sign((G.cs[1][k+'1']+G.cs[1][k+'2'])/2-c0)||1:1;
+      G.cs.sort((a,b)=>dir*((a[k+'1']+a[k+'2'])/2-(b[k+'1']+b[k+'2'])/2));c.side=false;if(G.tw!='Scelto da te.')G.type=guess(G)}
+    else groups.push({cs:[c],x1:c.x1,y1:c.y1,x2:c.x2,y2:c.y2,cx:cur.x,cy:cur.y,dorso:n=='DORSO',role:n=='DORSO'?4:2,type:0,vert:true});
+    render()}
+  close()};
+$('del').onclick=()=>{if(!cur||!cur.c)return;const c=cur.c;cards.splice(cards.indexOf(c),1);
+  groups.forEach(g=>{const i=g.cs.indexOf(c);if(i>=0){g.cs.splice(i,1);if(g.tw!='Scelto da te.')g.type=guess(g)}});groups=groups.filter(g=>g.cs.length);if(zg>=groups.length)zg=-1;render();close()};
+}
+</script>
+</body>
+</html>
