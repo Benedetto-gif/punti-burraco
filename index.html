@@ -441,13 +441,16 @@ function build(){
         if(ov>=.5*wd&&gap<lim*(Lg||100)&&gap<bd){bd=gap;best=G}}}
       if(best){best.cs.push(...sm.cs);best.x1=Math.min(best.x1,sm.x1);best.y1=Math.min(best.y1,sm.y1);best.x2=Math.max(best.x2,sm.x2);best.y2=Math.max(best.y2,sm.y2);
         best.cx=(best.x1+best.x2)/2;best.cy=(best.y1+best.y2)/2;order(best,ctr);groups=groups.filter(x=>x!==sm);again=true}}}
-  // file di mano un po' staccate: se sono allineate e vicine diventano una fila sola
+  // file di mano un po' staccate: se sono allineate e vicine diventano una fila sola.
+  // Devono avere lo stesso verso: una fila orizzontale e una verticale vicine sono le mani di due giocatori diversi.
+  // Una carta sola dritta sta in una fila orizzontale, una carta sola girata in una fila verticale.
+  const flat=g=>g.cs.length==1?g.vert:!g.vert;
   for(let again=true;again;){again=false;
-    for(const a of groups)for(const b of groups){if(a===b||!a.row||!b.row||a.dorso||b.dorso||again)continue;
+    for(const a of groups)for(const b of groups){if(a===b||!a.row||!b.row||a.dorso||b.dorso||again||flat(a)!=flat(b))continue;
       const L=Math.max(...[...a.cs,...b.cs].map(q=>Math.max(q.x2-q.x1,q.y2-q.y1)));
       const oy=Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1),ox=Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1);
       const h=Math.min(a.y2-a.y1,b.y2-b.y1),w=Math.min(a.x2-a.x1,b.x2-b.x1);
-      if((oy>.6*h&&ox>-.8*L)||(ox>.6*w&&oy>-.8*L&&a.vert&&b.vert&&a.cs.length>1)){
+      if(flat(a)?oy>.6*h&&ox>-.8*L:ox>.6*w&&oy>-.8*L&&a.cs.length>1){
         const cs=[...a.cs,...b.cs],g={cs,x1:Math.min(a.x1,b.x1),y1:Math.min(a.y1,b.y1),x2:Math.max(a.x2,b.x2),y2:Math.max(a.y2,b.y2),dorso:false};
         g.cx=(g.x1+g.x2)/2;g.cy=(g.y1+g.y2)/2;order(g,ctr);g.row=true;groups=groups.filter(x=>x!==a&&x!==b);groups.push(g);again=true}}}
   // in una colonna di carte uguali (tris, poker…) una carta letta diversa è quasi sempre un errore di lettura
