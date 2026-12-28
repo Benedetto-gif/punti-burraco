@@ -353,8 +353,7 @@ async function readPhoto(f){if(!f||!sess)return;
   try{
     const bmp=await createImageBitmap(f,{imageOrientation:'from-image'});
     const s=Math.min(1,1800/Math.max(bmp.width,bmp.height));
-    img=document.createElement('canvas');img.width=Math.round(bmp.width*s);img.height=Math.round(bmp.height*s);
-    img.getContext('2d').drawImage(bmp,0,0,img.width,img.height);bar(.35);
+    img=shrink(bmp,Math.round(bmp.width*s),Math.round(bmp.height*s));bar(.35);
     await new Promise(r=>setTimeout(r,30));
     zg=-1;$('zoom').style.display='none';cards=await detect(img);bar(.6);cards=await zoomAces(bmp,s,cards);bar(.9);added=false;
     build();bar(null);
@@ -379,10 +378,15 @@ async function zoomAces(bmp,sc,cs){
     if(best&&best.n!=c.n&&best.p>c.p){c.n=best.n;c.p=best.p;c.zoom=true}}
   return cs;
 }
+/* rimpicciolisce la foto a metà per volta: sui telefoni un solo grande rimpicciolimento rovina i numeri piccoli delle carte */
+function shrink(src,w,h){let cur=src,cw=src.width,ch=src.height;
+  while(cw/2>=w*1.05){const c=document.createElement('canvas');c.width=Math.round(cw/2);c.height=Math.round(ch/2);
+    const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(cur,0,0,c.width,c.height);cur=c;cw=c.width;ch=c.height}
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(cur,0,0,w,h);return c}
 async function detect(src){
   const w=src.width,h=src.height,r=Math.min(N/w,N/h),nw=Math.round(w*r),nh=Math.round(h*r),px=(N-nw)>>1,py=(N-nh)>>1;
-  const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
-  g.fillStyle='rgb(114,114,114)';g.fillRect(0,0,N,N);g.imageSmoothingQuality='high';g.drawImage(src,px,py,nw,nh);
+  const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.fillStyle='rgb(114,114,114)';g.fillRect(0,0,N,N);g.drawImage(nw<src.width/1.9?shrink(src,nw,nh):src,px,py,nw,nh);
   const d=g.getImageData(0,0,N,N).data,t=new Float32Array(3*N*N),A=N*N;
   for(let i=0;i<A;i++){t[i]=d[i*4]/255;t[A+i]=d[i*4+1]/255;t[2*A+i]=d[i*4+2]/255}
   const out=(await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',t,[1,3,N,N])}))[sess.outputNames[0]];
@@ -414,7 +418,8 @@ function build(){
   // se un gruppo è fatto di due o più file parallele ben staccate, lo divido
   function splitPar(cs){if(cs.length<4||cs[0].n=='DORSO')return[cs];
     const w=Math.max(...cs.map(c=>c.x2))-Math.min(...cs.map(c=>c.x1)),h=Math.max(...cs.map(c=>c.y2))-Math.min(...cs.map(c=>c.y1));
-    for(const vert of h>=w?[true,false]:[false,true]){
+    // divido solo di traverso alla direzione del gruppo (colonne affiancate, o file una sopra l'altra), mai lungo la fila
+    for(const vert of [h>=w]){
       const cr=c=>vert?(c.x1+c.x2)/2:(c.y1+c.y2)/2,size=med(cs.map(c=>vert?c.x2-c.x1:c.y2-c.y1));
       const o=[...cs].sort((a,b)=>cr(a)-cr(b));let cut=-1,gmax=0;
       for(let i=1;i<o.length;i++){const gp=cr(o[i])-cr(o[i-1]);if(gp>gmax){gmax=gp;cut=i}}
