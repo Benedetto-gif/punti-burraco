@@ -407,6 +407,8 @@ async function useModel(buf,name){
 $('fm').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();if(await useModel(new Uint8Array(buf),f.name))saveModel(buf,f.name);e.target.value=''};
 (async()=>{const s=await loadSaved();if(s&&s.buf)return useModel(new Uint8Array(s.buf),s.name);
   // il modello che riconosce le carte è dentro l'app: lo apro da solo
+  const em=document.getElementById('modello-dentro');
+  if(em){const t=em.textContent.trim(),bin=atob(t),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);em.remove();return useModel(u,'modello incluso nell\'app')}
   try{let r=await fetch('best.onnx');if(r.ok)return useModel(new Uint8Array(await r.arrayBuffer()),'modello incluso nell\'app');
     // sul sito il modello è diviso in due pezzi (i siti gratuiti accettano file fino a 25 MB): li riunisco
     const p=await Promise.all(['modello-1.bin','modello-2.bin'].map(async f=>{const q=await fetch(f);if(!q.ok)throw 0;return new Uint8Array(await q.arrayBuffer())}));
