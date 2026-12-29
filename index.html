@@ -118,7 +118,7 @@ header h1{font-size:28px}
     <h2 id="gt">Preparo l'app…</h2>
     <p id="gp">Qualche secondo e puoi fotografare la prima smazzata.</p>
     <div class="bar" id="bar"><i></i></div>
-    <button id="go">🤖 Scegli il modello</button>
+    <button id="go" disabled>📷 Fotografa la smazzata</button>
     <button id="bman" class="lite">✏️ Scrivi i punti a mano</button>
   </section>
 </div>
@@ -322,11 +322,11 @@ details li{font-size:15px}
   <!-- da aggiornare a ogni pubblicazione -->
 <div class="rules"><button id="reset" class="lite" style="width:100%;color:var(--red);font-weight:700">🧹 Azzera tutto</button>
     <p class="why">Cancella il punteggio, le partite archiviate, i nomi, i regolamenti che hai creato e l'ultima foto. L'app torna come la prima volta.</p></div>
-  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 11:40</p>
+  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 11:50</p>
 
   <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
     <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
-    <div class="small" id="small"></div>
+    <div class="small" id="small"><span>🤖 Nessun modello aperto</span><button id="chm0">scegli il modello</button></div>
   <details id="phd"><summary>📷 Vedi la foto originale</summary>
     <div class="photo"><canvas id="cv"></canvas></div>
     <p class="hint">Qui puoi aggiungere una carta che non ho trovato per niente: tocca il punto della foto dove si trova.</p>
@@ -390,13 +390,13 @@ function say(t,p,btn,step){$('gt').textContent=t;$('gp').innerHTML=p;if(btn!=nul
 function bar(f){const b=$('bar');b.style.display=f==null?'none':'block';b.firstChild.style.width=((f||0)*100)+'%'}
 
 let mode='model';
-$('go').onclick=()=>{awake();mode=='model'?$('fm').click():$('fp').click()};
+$('go').onclick=()=>{awake();if(mode=='photo')$('fp').click()};$('chm0').onclick=()=>$('fm').click();
 
 async function useModel(buf,name){
   say('Preparo il modello…','Qualche secondo, poi puoi fare la foto.',null,1);$('go').disabled=true;
   try{await loadOrt();ort.env.wasm.wasmPaths=ORT_BASE;ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']})
     for(const n of [960,1280,640,1024,1600]){try{await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',new Float32Array(3*n*n),[1,3,n,n])});N=n;break}catch(e){}}}
-  catch(e){sess=null;$('go').disabled=false;say('Il modello non si apre','Controlla di aver scelto il file <b>best.onnx</b>. Dettaglio: '+String(e.message||e).slice(0,140),'🤖 Scegli il modello',1);return false}
+  catch(e){sess=null;say('L\'app non riesce a partire','Chiudila e riaprila. Se succede ancora, scaricala di nuovo. (Dettaglio per lo sviluppatore: '+esc(String(e.message||e).slice(0,140))+')',null,1);return false}
   $('go').disabled=false;mode='photo';
   say('Pronti per la smazzata','A fine smazzata fotografa il tavolo dall\'alto, con tutte le carte dentro la foto. Va bene anche una foto già fatta.','📷 Fotografa la smazzata',2);
   $('small').innerHTML='<span>🤖 Modello: '+esc(name)+'</span><button id="chm">cambia modello</button>';
@@ -406,11 +406,12 @@ async function useModel(buf,name){
 }
 $('fm').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();if(await useModel(new Uint8Array(buf),f.name))saveModel(buf,f.name);e.target.value=''};
 (async()=>{const s=await loadSaved();if(s&&s.buf)return useModel(new Uint8Array(s.buf),s.name);
-  // nell'app per il telefono il modello è già dentro: lo apro da solo
+  // il modello che riconosce le carte è dentro l'app: lo apro da solo
   try{let r=await fetch('best.onnx');if(r.ok)return useModel(new Uint8Array(await r.arrayBuffer()),'modello incluso nell\'app');
     // sul sito il modello è diviso in due pezzi (i siti gratuiti accettano file fino a 25 MB): li riunisco
     const p=await Promise.all(['modello-1.bin','modello-2.bin'].map(async f=>{const q=await fetch(f);if(!q.ok)throw 0;return new Uint8Array(await q.arrayBuffer())}));
-    const all=new Uint8Array(p[0].length+p[1].length);all.set(p[0]);all.set(p[1],p[0].length);useModel(all,'modello incluso nell\'app')}catch(e){}})();
+    const all=new Uint8Array(p[0].length+p[1].length);all.set(p[0]);all.set(p[1],p[0].length);return useModel(all,'modello incluso nell\'app')}catch(e){}
+  say('Manca una parte dell\'app','Non trovo il file che riconosce le carte. Scarica di nuovo l\'app. Intanto puoi usare «Scrivi i punti a mano».',null,1)})();
 
 
 /* ---------- l'ultima smazzata resta salvata: se esci dall'app la ritrovi ---------- */
