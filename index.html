@@ -97,6 +97,10 @@ header h1{font-size:28px}
 .pbox{background:var(--bg);color:var(--ink);border-radius:18px;padding:14px;width:100%;max-width:640px;margin:auto 0}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-14px;background:var(--bg);padding:6px 0;z-index:2}
 .ph h2{margin:0;font-size:22px}.pclose{background:var(--felt);color:#fff;font-weight:700;padding:0 14px}
+
+.sbt{border:0;text-align:left;font:inherit;cursor:pointer;display:block;width:100%;min-height:0}
+.sbt i{display:block;font-style:normal;font-size:12px;opacity:.85}
+.sbg button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;min-height:34px;padding:0 12px;margin:0 4px;font-size:14px}
 .howuse{padding-left:22px;display:grid;gap:8px;font-size:16px}
 .bg.dub{border:3px dashed #f5c518;box-shadow:0 0 0 2px #0006}
 .bg .wk{position:absolute;top:-12px;right:-12px;font-size:18px;filter:drop-shadow(0 1px 1px #0008)}
@@ -322,7 +326,7 @@ details li{font-size:15px}
   <!-- da aggiornare a ogni pubblicazione -->
 <div class="rules"><button id="reset" class="lite" style="width:100%;color:var(--red);font-weight:700">🧹 Azzera tutto</button>
     <p class="why">Cancella il punteggio, le partite archiviate, i nomi, i regolamenti che hai creato e l'ultima foto. L'app torna come la prima volta.</p></div>
-  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 11:50</p>
+  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 12:00</p>
 
   <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
     <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
@@ -336,6 +340,13 @@ details li{font-size:15px}
   <div class="groups" id="groups"></div>
     <button id="devoff" class="lite">Nascondi l'area sviluppatore</button>
   </details>
+</div></div>
+<div class="panel" id="pteam" hidden><div class="pbox">
+  <div class="ph"><h2 id="tth">Squadra</h2><button class="pclose" data-close="pteam">✔ Fatto</button></div>
+  <p class="why">Scrivi i nomi dei due giocatori, oppure tocca un nome già usato. Se lasci vuoto, la squadra resta «Squadra 1» o «Squadra 2».</p>
+  <div class="names" id="tbox"><div class="nt t1b" data-tk="0"><input id="q0" placeholder="Giocatore" autocomplete="off"><input id="q1" placeholder="Giocatore" autocomplete="off"></div>
+  <div class="nt t2b" data-tk="1"><input id="q2" placeholder="Giocatore" autocomplete="off"><input id="q3" placeholder="Giocatore" autocomplete="off"></div></div>
+  <div class="pchips" data-for="q"></div>
 </div></div>
 <div class="panel" id="pman" hidden><div class="pbox">
   <div class="ph"><h2>✏️ Punti scritti a mano</h2><button class="pclose" data-close="pman">✕ Chiudi</button></div>
@@ -764,8 +775,10 @@ const totals=g=>g.rows.reduce((t,r)=>[t[0]+r[0],t[1]+r[1]],[0,0]);
 function grender(){
   GM.names.forEach((v,i)=>{if(document.activeElement!==$('n'+i))$('n'+i).value=v});if(document.activeElement!==$('goal'))$('goal').value=GM.goal;
   const t=totals(GM);
-  $('sb').innerHTML='<div class="sbt t1"><small>'+esc(tn(0))+'</small><b>'+t[0]+'</b></div><div class="sbt t2"><small>'+esc(tn(1))+'</small><b>'+t[1]+'</b></div>'+
-    '<div class="sbg">🏆 si vince a '+GM.goal+' · '+(GM.rows.length?GM.rows.length+(GM.rows.length==1?' smazzata giocata':' smazzate giocate'):'nessuna smazzata ancora')+'</div>';
+  const noname=k=>!GM.names.slice(k*2,k*2+2).some(x=>x.trim());
+  $('sb').innerHTML=[0,1].map(k=>'<button class="sbt t'+(k+1)+'" data-team="'+k+'"><small>'+esc(tn(k))+' ✏️</small><b>'+t[k]+'</b>'+(noname(k)?'<i>tocca per scrivere i nomi</i>':'')+'</button>').join('')+
+    '<div class="sbg"><button data-sb="rules">📜 '+esc(R().nome)+'</button><button data-sb="goal">🏆 si vince a '+GM.goal+'</button></div>'+
+    '<div class="sbg">'+(GM.rows.length?GM.rows.length+(GM.rows.length==1?' smazzata giocata':' smazzate giocate'):'nessuna smazzata ancora')+'</div>';
   $('ml0').textContent='🔵 '+tn(0);$('ml1').textContent='🟠 '+tn(1);$('gshare').style.display=GM.rows.length?'':'none';
   $('gsum').textContent=GM.rows.length?tn(0)+' '+t[0]+' – '+t[1]+' '+tn(1):'nessuna smazzata ancora';
   $('diary').innerHTML=GM.rows.length?table(GM):'';
@@ -820,12 +833,22 @@ GM.names.forEach(n=>{n=(n||'').trim();if(n&&!PL.includes(n))PL.push(n)});
 function addPlayer(n){n=(n||'').trim();if(!n||PL.includes(n))return;PL.unshift(n);PL=PL.slice(0,30);try{localStorage.setItem('pb-giocatori',JSON.stringify(PL))}catch(e){}pchips()}
 function pchips(){document.querySelectorAll('.pchips').forEach(box=>{const pre=box.dataset.for;
   box.innerHTML=PL.length?PL.map(n=>'<button data-pn="'+esc(n)+'">👤 '+esc(n)+'</button>').join(''):'<span class="why">Qui compariranno i nomi già usati.</span>';
-  box.onclick=e=>{const b=e.target.closest('[data-pn]');if(!b)return;const ids=[0,1,2,3].map(i=>pre+i);
+  box.onclick=e=>{const b=e.target.closest('[data-pn]');if(!b)return;const ids=[0,1,2,3].map(i=>pre+i).filter(id=>$(id).offsetParent!==null);
     let t=lastSlot&&lastSlot.startsWith(pre)&&!$(lastSlot).value.trim()?lastSlot:ids.find(id=>!$(id).value.trim());
     if(!t)t=lastSlot&&lastSlot.startsWith(pre)?lastSlot:ids[3];
     $(t).value=b.dataset.pn;$(t).dispatchEvent(new Event('input'));lastSlot=null}})}
 [0,1,2,3].forEach(i=>{$('f'+i).onfocus=()=>lastSlot='f'+i});
 pchips();
+
+/* ---------- tocco sul riquadro di una squadra: si scrivono i nomi ---------- */
+[0,1,2,3].forEach(i=>{const q=$('q'+i);q.onfocus=()=>lastSlot='q'+i;
+  q.oninput=()=>{GM.names[i]=q.value;saveG();grender();if(groups.length)render()};q.onchange=()=>addPlayer(q.value)});
+$('sb').onclick=e=>{const b=e.target.closest('[data-team],[data-sb]');if(!b)return;
+  if(b.dataset.team!=null){const k=+b.dataset.team;$('tth').textContent=(k?'🟠 ':'🔵 ')+'Squadra '+(k+1);
+    document.querySelectorAll('#tbox [data-tk]').forEach(d=>d.style.display=d.dataset.tk==k?'':'none');$('tbox').style.gridTemplateColumns='1fr';
+    [0,1,2,3].forEach(i=>$('q'+i).value=GM.names[i]||'');lastSlot=null;pchips();openP('pteam');setTimeout(()=>{const f=$('q'+k*2);if(!f.value)f.focus()},100)}
+  else{pchips();openP('pset');const d=$(b.dataset.sb=='rules'?'rules':'players');d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth'}),50)}};
+$('pteam').addEventListener('click',e=>{if(e.target.closest('[data-close]'))[0,1,2,3].forEach(i=>addPlayer(GM.names[i]))});
 
 /* ---------- primo avvio: tre domande, poi mai più ---------- */
 let firstRun=false;try{firstRun=!localStorage.getItem('pb-setup')}catch(e){}
