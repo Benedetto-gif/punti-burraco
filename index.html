@@ -141,6 +141,12 @@ header h1{font-size:28px}
 .zcards{display:flex;flex-wrap:wrap;gap:8px}
 .zc{width:64px;height:90px;border-radius:8px;background:#fff;border:1px solid #c9d2cc;color:#111;font-weight:800;font-size:22px;display:grid;place-items:center;align-content:center;gap:2px;line-height:1;box-shadow:0 2px 4px #0003;padding:0}
 .zc i{font-style:normal;font-size:28px}.zc.r{color:var(--red)}.zc.do{background:#2b4fa8;color:#fff}.zc.fx{border:3px solid #e0761f}
+.zminus.on{background:var(--red,#c0392b);color:#fff;border-style:solid;border-color:var(--red,#c0392b)}
+.zcards.killing .zc{position:relative;outline:3px solid var(--red,#c0392b)}
+.zcards.killing .zc::after{content:'✕';position:absolute;top:-10px;right:-10px;width:24px;height:24px;border-radius:50%;background:var(--red,#c0392b);color:#fff;font-size:15px;line-height:24px;text-align:center}
+.zph{margin:0;display:grid;justify-items:center;gap:4px}.zph canvas{border-radius:10px;box-shadow:0 1px 4px #0005;max-width:100%}.zph figcaption{font-size:13px;color:var(--mute)}
+.zkill{background:#fde8e6;color:#8a1c12;border-radius:10px;padding:8px 10px;font-weight:700;margin:6px 0}
+.zgone{width:100%;margin-top:8px;background:none;border:1px solid var(--line);color:var(--red,#c0392b);font-size:15px}
 .zadd{width:64px;height:90px;border-radius:8px;background:none;border:2px dashed var(--mute);color:var(--mute);font-size:30px;padding:0}
 .zdone{background:var(--felt);color:#fff;font-weight:700}
 </style>
@@ -323,7 +329,7 @@ details li{font-size:15px}
   <!-- da aggiornare a ogni pubblicazione -->
 <div class="rules"><button id="reset" class="lite" style="width:100%;color:var(--red);font-weight:700">🧹 Azzera tutto</button>
     <p class="why">Cancella il punteggio, le partite archiviate, i nomi, i regolamenti che hai creato e l'ultima foto. L'app torna come la prima volta.</p></div>
-  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 14:30</p>
+  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 15:30</p>
 
   <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
     <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
@@ -722,25 +728,36 @@ function board(){const B=$('board'),W=B.clientWidth||360,k=W/img.width;B.style.h
   if(zg>=0)zoomRender();
 }
 let zg=-1;addEventListener('resize',()=>{if(img&&groups.length)board()});
-function zoomRender(){const G=groups[zg];if(!G){zg=-1;$('zoom').style.display='none';return}
+let zdel=false;
+function zoomRender(){const G=groups[zg];if(!G){zg=-1;zdel=false;$('zoom').style.display='none';return}
   const who=G.dorso?'Mazzetto coperto':[tn(0),tn(1),'Carte in mano di '+tn(0),'Carte in mano di '+tn(1),'Non contato'][G.role];
   const z=$('zbox');z.style.setProperty('--c',G.dorso?'#b33':COL[G.role]);
-  z.innerHTML='<h3>Gruppo '+(zg+1)+' · '+esc(who)+'</h3><p class="why">Tocca una carta per correggerla o toglierla. Con ➕ aggiungi una carta che manca. Tocca fuori dalle carte, o il tasto qui sotto, per chiudere: il gruppo diventa controllato ✓.</p>'+
-    '<div class="zcards">'+G.cs.map((c,j)=>{const n=c.n,cl='zc'+(/[HD]$/.test(n)&&n!='JK'?' r':'')+(n=='DORSO'?' do':'')+(c.fixed||c.add?' fx':'');
+  z.innerHTML='<h3>Gruppo '+(zg+1)+' · '+esc(who)+'</h3>'+(img?'<figure class="zph"><canvas id="zph"></canvas><figcaption>📷 Così è nella foto</figcaption></figure>':'')+(zdel?'<p class="zkill">➖ Tocca la carta che non esiste: la tolgo. Tocca di nuovo ➖ per smettere.</p>':'<p class="why">Tocca una carta per correggerla. Con ➕ aggiungi una carta che manca, con ➖ togli una carta che non esiste (per esempio un pacchetto di sigarette letto come carta). Tocca fuori dalle carte, o il tasto qui sotto, per chiudere: il gruppo diventa controllato ✓.</p>')+
+    '<div class="zcards'+(zdel?' killing':'')+'">'+G.cs.map((c,j)=>{const n=c.n,cl='zc'+(/[HD]$/.test(n)&&n!='JK'?' r':'')+(n=='DORSO'?' do':'')+(c.fixed||c.add?' fx':'');
       const t=n=='DORSO'?'🂠':n=='JK'?'<i>🤡</i>':rankOf(n)+'<i>'+SYM[suitOf(n)]+'</i>';return'<button class="'+cl+'" data-zc="'+j+'" aria-label="Carta '+(j+1)+'">'+t+'</button>'}).join('')+
-    '<button class="zadd" data-za="1" aria-label="Aggiungi una carta">➕</button></div>'+
+    '<button class="zadd" data-za="1" aria-label="Aggiungi una carta">➕</button><button class="zadd zminus'+(zdel?' on':'')+'" data-zm="1" aria-label="Togli una carta che non esiste"><b style="font-size:44px;line-height:1">−</b></button></div>'+
     (G.warn&&G.role<2?'<p class="warn">'+esc(G.warn)+'</p>':'')+
     ((G.fix&&G.fix.length)||(G.sfix&&G.sfix.length)||(G.rfix&&G.rfix.length)?'<p class="why">🔧 Le carte col bordo arancione le ho corrette io, guardale bene.</p>':'')+
-    '<button class="zdone" data-zd="1">✓ Controllato, torna al tavolo</button>';
-  $('zoom').style.display='flex'}
+    '<button class="zdone" data-zd="1">✓ Controllato, torna al tavolo</button>'+
+    '<button class="zgone" data-zx="1">🗑 Qui non ci sono carte: togli tutto il gruppo</button>';
+  $('zoom').style.display='flex';zphoto(G)}
+/* accanto alle carte disegnate, il pezzo di foto vera dello stesso gruppo, per confrontarle */
+function zphoto(G){const cv=$('zph');if(!cv||!img)return;
+  const w=G.x2-G.x1,h=G.y2-G.y1,m=Math.max(w,h)*.12+10;
+  const x0=Math.max(0,G.x1-m),y0=Math.max(0,G.y1-m),x1=Math.min(img.width,G.x2+m),y1=Math.min(img.height,G.y2+m),cw=x1-x0,ch=y1-y0;
+  const maxW=Math.min(528,$('zbox').clientWidth-32),maxH=260,k=Math.min(maxW/cw,maxH/ch,3),dpr=Math.min(3,window.devicePixelRatio||1);
+  cv.width=Math.round(cw*k*dpr);cv.height=Math.round(ch*k*dpr);cv.style.width=Math.round(cw*k)+'px';cv.style.height=Math.round(ch*k)+'px';
+  const g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,x0,y0,cw,ch,0,0,cv.width,cv.height)}
 function cardSheet(c){cur={c};const n=c.n;selX=n=='JK'||n=='DORSO'?n:null;selR=selX?null:rankOf(n);selS=selX?null:suitOf(n);
   $('st').textContent='Questa carta è giusta?';$('sp').textContent='Ho letto: '+(n=='JK'?'jolly':n=='DORSO'?'carta coperta':rankOf(n)+' '+SYM[suitOf(n)])+(c.p?' (sicuro al '+Math.round(c.p*100)+'%)':'')+'. Se è sbagliata scegli quella giusta.';$('del').style.display='block';paint();$('sheet').style.display='flex'}
 $('board').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;zg=+b.dataset.g;zoomRender()};
 $('zoom').onclick=e=>{const G=groups[zg];if(!G)return;
-  const c=e.target.closest('[data-zc]');if(c){cardSheet(G.cs[+c.dataset.zc]);return}
+  const c=e.target.closest('[data-zc]');if(c){if(zdel)removeCards([G.cs[+c.dataset.zc]]);else cardSheet(G.cs[+c.dataset.zc]);return}
+  if(e.target.closest('[data-zm]')){zdel=!zdel;zoomRender();return}
+  const x=e.target.closest('[data-zx]');if(x){if(!x.dataset.sure){x.dataset.sure=1;x.textContent='🗑 Tocca di nuovo per togliere tutto il gruppo';return}zdel=false;removeCards([...G.cs]);return}
   if(e.target.closest('[data-za]')){cur={g:G};selR=selS=selX=null;$('st').textContent='Aggiungi una carta a questo gruppo';$('sp').textContent='Scegli il numero e il seme della carta che non avevo trovato.';$('del').style.display='none';paint();$('sheet').style.display='flex';return}
   if(e.target.closest('.zbox')&&!e.target.closest('[data-zd]')&&e.target.closest('button'))return;
-  G.ok=true;zg=-1;$('zoom').style.display='none';render()};
+  G.ok=true;zg=-1;zdel=false;$('zoom').style.display='none';render()};
 function draw(){
   const cv=$('cv'),g=cv.getContext('2d');cv.width=img.width;cv.height=img.height;g.drawImage(img,0,0);setTimeout(board);
   const lw=Math.max(2,img.width/500),fs=Math.max(12,img.width/70);
@@ -957,8 +974,13 @@ $('ok').onclick=()=>{if(!cur)return;const n=selX||selR+selS;
     else groups.push({cs:[c],x1:c.x1,y1:c.y1,x2:c.x2,y2:c.y2,cx:cur.x,cy:cur.y,dorso:n=='DORSO',role:n=='DORSO'?4:2,type:0,vert:true});
     render()}
   close()};
-$('del').onclick=()=>{if(!cur||!cur.c)return;const c=cur.c;cards.splice(cards.indexOf(c),1);
-  groups.forEach(g=>{const i=g.cs.indexOf(c);if(i>=0){g.cs.splice(i,1);if(g.tw!='Scelto da te.')g.type=guess(g)}});groups=groups.filter(g=>g.cs.length);if(zg>=groups.length)zg=-1;render();close()};
+/* toglie carte che non esistono (un pacchetto di sigarette, una scatola di caramelle letti come carte) */
+function removeCards(list){const G=groups[zg];
+  for(const c of list){const k=cards.indexOf(c);if(k>=0)cards.splice(k,1);
+    groups.forEach(g=>{const i=g.cs.indexOf(c);if(i>=0){g.cs.splice(i,1);if(g.tw!='Scelto da te.')g.type=guess(g)}})}
+  groups=groups.filter(g=>g.cs.length);zg=G?groups.indexOf(G):-1;if(zg<0){zdel=false;$('zoom').style.display='none'}
+  render();if(zg>=0)zoomRender()}
+$('del').onclick=()=>{if(!cur||!cur.c)return;const c=cur.c;close();removeCards([c])};
 }
 </script>
 </body>
