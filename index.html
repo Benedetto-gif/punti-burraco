@@ -108,13 +108,9 @@ header h1{font-size:28px}
 <div class="main wrap">
   <section class="first" id="first" hidden>
     <h2>👋 Prima di cominciare</h2>
-    <p class="why">Tre domande, una volta sola. Potrai cambiare tutto dopo, da ⚙️ Impostazioni.</p>
+    <p class="why">Due domande, una volta sola. Potrai cambiare tutto dopo, da ⚙️ Impostazioni. I nomi dei giocatori, se vuoi, li scrivi toccando i riquadri delle squadre.</p>
     <label class="fq"><b>1. 📜 Con quale regolamento giocate?</b><select id="frule"></select></label>
-    <div class="fq"><b>2. 👥 Chi gioca?</b><small class="why">Si può anche lasciare vuoto.</small>
-      <div class="names"><div class="nt t1b"><b>🔵 Squadra 1</b><input id="f0" placeholder="Giocatore" autocomplete="off"><input id="f1" placeholder="Giocatore" autocomplete="off"></div>
-      <div class="nt t2b"><b>🟠 Squadra 2</b><input id="f2" placeholder="Giocatore" autocomplete="off"><input id="f3" placeholder="Giocatore" autocomplete="off"></div></div>
-      <div class="pchips" data-for="f"></div></div>
-    <label class="fq"><b>3. 🏆 A quanti punti si vince?</b><input id="fgoal" type="number" inputmode="numeric" value="2005"></label>
+    <label class="fq"><b>2. 🏆 A quanti punti si vince?</b><input id="fgoal" type="number" inputmode="numeric" value="2005"></label>
     <button id="fok" class="big1">✔ Iniziamo</button>
   </section>
   <section class="sb" id="sb"></section>
@@ -190,6 +186,7 @@ details li{font-size:15px}
   <div class="tot" id="tot"></div>
   <div class="opts" id="opts"></div>
   <button id="addg">➕ Aggiungi questa smazzata alla partita</button>
+  <button id="hclear" class="lite" style="width:100%;margin-bottom:14px">✖ Togli questa smazzata dallo schermo</button>
 </div>
 <div class="wrap">
   <details class="rules" id="game" open>
@@ -326,7 +323,7 @@ details li{font-size:15px}
   <!-- da aggiornare a ogni pubblicazione -->
 <div class="rules"><button id="reset" class="lite" style="width:100%;color:var(--red);font-weight:700">🧹 Azzera tutto</button>
     <p class="why">Cancella il punteggio, le partite archiviate, i nomi, i regolamenti che hai creato e l'ultima foto. L'app torna come la prima volta.</p></div>
-  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 12:00</p>
+  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 12:10</p>
 
   <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
     <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
@@ -433,7 +430,7 @@ function saveLast(){clearTimeout(saveT);saveT=setTimeout(async()=>{try{if(!img)r
   const photo=await new Promise(ok=>img.toBlob(ok,'image/jpeg',.85));
   const d=await db();d.transaction('m','readwrite').objectStore('m').put({photo,cards,groups,closer,pozzo,pozzoAuto,why,nDorso,Lg,added,time:Date.now()},'last')}catch(e){}},400)}
 async function loadLast(){try{const d=await db();return await new Promise(ok=>{const q=d.transaction('m').objectStore('m').get('last');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
-async function restoreLast(){const L=await loadLast();if(!L||!L.photo||img)return;
+async function restoreLast(){const L=await loadLast();if(!L||!L.photo||img||L.added)return;
   try{const bmp=await createImageBitmap(L.photo);img=document.createElement('canvas');img.width=bmp.width;img.height=bmp.height;img.getContext('2d').drawImage(bmp,0,0);
     ({cards,groups,closer,pozzo,pozzoAuto,why,nDorso,Lg,added}=L);render();
     const quando=new Date(L.time).toLocaleString('it-IT',{weekday:'long',hour:'2-digit',minute:'2-digit'});
@@ -837,7 +834,6 @@ function pchips(){document.querySelectorAll('.pchips').forEach(box=>{const pre=b
     let t=lastSlot&&lastSlot.startsWith(pre)&&!$(lastSlot).value.trim()?lastSlot:ids.find(id=>!$(id).value.trim());
     if(!t)t=lastSlot&&lastSlot.startsWith(pre)?lastSlot:ids[3];
     $(t).value=b.dataset.pn;$(t).dispatchEvent(new Event('input'));lastSlot=null}})}
-[0,1,2,3].forEach(i=>{$('f'+i).onfocus=()=>lastSlot='f'+i});
 pchips();
 
 /* ---------- tocco sul riquadro di una squadra: si scrivono i nomi ---------- */
@@ -854,9 +850,8 @@ $('pteam').addEventListener('click',e=>{if(e.target.closest('[data-close]'))[0,1
 let firstRun=false;try{firstRun=!localStorage.getItem('pb-setup')}catch(e){}
 if(firstRun){$('first').hidden=false;
   $('frule').innerHTML=allR().map(x=>'<option value="'+esc(x.id)+'"'+(x.id==RS.active?' selected':'')+'>'+esc(x.nome)+'</option>').join('');
-  GM.names.forEach((v,i)=>$('f'+i).value=v);$('fgoal').value=GM.goal}
-$('fok').onclick=()=>{RS.active=$('frule').value;rulesChanged();
-  [0,1,2,3].forEach(i=>{GM.names[i]=$('f'+i).value.trim();addPlayer(GM.names[i])});GM.goal=Math.max(1,+$('fgoal').value||2005);saveG();grender();
+  $('fgoal').value=GM.goal}
+$('fok').onclick=()=>{RS.active=$('frule').value;rulesChanged();clearHand();GM.goal=Math.max(1,+$('fgoal').value||2005);saveG();grender();
   try{localStorage.setItem('pb-setup','1')}catch(e){}$('first').hidden=true;window.scrollTo(0,0)};
 
 /* ---------- punti scritti a mano ---------- */
@@ -875,6 +870,13 @@ let vt=0,vtT=0;const devShow=on=>{$('dev').hidden=!on};
 try{devShow(localStorage.getItem('pb-dev')=='1')}catch(e){}
 $('ver').onclick=()=>{clearTimeout(vtT);vtT=setTimeout(()=>vt=0,2000);if(++vt>=5){vt=0;try{localStorage.setItem('pb-dev','1')}catch(e){}devShow(true);$('dev').open=true;$('dev').scrollIntoView({behavior:'smooth'})}};
 $('devoff').onclick=()=>{try{localStorage.removeItem('pb-dev')}catch(e){}devShow(false)};
+
+/* ---------- togli la smazzata dallo schermo (la partita resta com'è) ---------- */
+function clearHand(){clearTimeout(saveT);img=null;cards=[];groups=[];closer=-1;pozzo=-1;why={};nDorso=0;pozzoAuto=true;added=false;
+  $('view').style.display=$('res').style.display='none';
+  db().then(d=>d.transaction('m','readwrite').objectStore('m').delete('last')).catch(()=>{});
+  if(sess)say('Pronti per la smazzata','A fine smazzata fotografa il tavolo dall\'alto, con tutte le carte dentro la foto.','📷 Fotografa la smazzata',2);window.scrollTo(0,0)}
+$('hclear').onclick=clearHand;
 
 /* ---------- azzera tutto: l'app torna come la prima volta ---------- */
 $('reset').onclick=async e=>{const b=e.currentTarget;
