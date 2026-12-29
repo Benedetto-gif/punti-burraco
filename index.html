@@ -17,7 +17,7 @@ button:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icona-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Burraco"><meta name="theme-color" content="#0F5132"></head>
+<script src="coi.js"></script><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icona-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Burraco"><meta name="theme-color" content="#0F5132"></head>
 <body>
 
 <style>
@@ -323,7 +323,7 @@ details li{font-size:15px}
   <!-- da aggiornare a ogni pubblicazione -->
 <div class="rules"><button id="reset" class="lite" style="width:100%;color:var(--red);font-weight:700">🧹 Azzera tutto</button>
     <p class="why">Cancella il punteggio, le partite archiviate, i nomi, i regolamenti che hai creato e l'ultima foto. L'app torna come la prima volta.</p></div>
-  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 13:25</p>
+  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 14:30</p>
 
   <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
     <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
@@ -402,7 +402,7 @@ $('go').onclick=()=>{awake();if(mode=='photo')$('fp').click()};$('chm0').onclick
 
 async function useModel(buf,name){
   say('Preparo il modello…','Qualche secondo, poi puoi fare la foto.',null,1);$('go').disabled=true;
-  try{await loadOrt();ort.env.wasm.wasmPaths=ORT_BASE;ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']})
+  try{await loadOrt();ort.env.wasm.wasmPaths=ORT_BASE;ort.env.wasm.numThreads=self.crossOriginIsolated?Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2))):1;ort.env.wasm.proxy=false;sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']})
     for(const n of [960,1280,640,1024,1600]){try{await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',new Float32Array(3*n*n),[1,3,n,n])});N=n;break}catch(e){}}}
   catch(e){sess=null;say('L\'app non riesce a partire','Chiudila e riaprila. Se succede ancora, scaricala di nuovo. (Dettaglio per lo sviluppatore: '+esc(String(e.message||e).slice(0,140))+')',null,1);return false}
   $('go').disabled=false;mode='photo';
@@ -444,7 +444,7 @@ async function readPhoto(f){if(!f||!sess)return;
     const s=Math.min(1,1800/Math.max(bmp.width,bmp.height));
     img=shrink(bmp,Math.round(bmp.width*s),Math.round(bmp.height*s));bar(.35);
     await new Promise(r=>setTimeout(r,30));
-    zg=-1;$('zoom').style.display='none';cards=await detect(img);bar(.6);cards=await zoomAces(bmp,s,cards);bar(.9);added=false;
+    zg=-1;$('zoom').style.display='none';cards=await detect(img);bar(.9);added=false;
     build();bar(null);
     $('go').disabled=false;
     say(cards.length?'Controlla le carte trovate':'Non ho trovato carte',cards.length?'Ho trovato <b>'+cards.filter(c=>c.n!='DORSO').length+' carte</b>. Tocca i gruppi con il bordo giallo ⚠️ per controllarli, poi aggiungi i punti alla partita.':'Prova con una foto più vicina e dall\'alto, con buona luce.','📷 Fotografa un\'altra smazzata',3);
@@ -454,7 +454,8 @@ async function readPhoto(f){if(!f||!sess)return;
 async function pendingPhoto(){try{const b=window.AndroidFoto&&AndroidFoto.pending();if(!b)return false;
   const r=await fetch('data:image/jpeg;base64,'+b);await readPhoto(await r.blob());return true}catch(e){return false}}
 
-/* gli assi rossi hanno un solo simbolo piccolo nell'angolo: cuori e quadri si confondono.
+/* NON USATA dal 29/12/2026: con il modello 1280 la rilettura non cambia il risultato (2979 carte giuste su 59 foto vere con e senza, 289 su 311 all'esame) e raddoppiava il tempo.
+   Gli assi rossi hanno un solo simbolo piccolo nell'angolo: cuori e quadri si confondono.
    Per ognuno ritaglio un pezzo della foto originale intorno alla carta e lo faccio rileggere ingrandito;
    tengo la seconda lettura solo se il modello è più sicuro. */
 async function zoomAces(bmp,sc,cs){
