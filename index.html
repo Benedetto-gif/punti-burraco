@@ -30,16 +30,10 @@ header p{margin:6px 0 0;color:#cfe5d8;max-width:60ch}
 .step.on{color:#fff;background:#ffffff26}.step.on b{background:#fff;color:var(--felt)}
 .step.done b{background:var(--ok);color:#fff}
 </style>
-<header><div class="wrap">
-  <h1>🃏 Punti burraco</h1>
-  <p>Fotografa il tavolo dall'alto a fine smazzata: l'app riconosce le carte e conta i punti delle due squadre.</p>
-  <div class="steps" id="steps">
-    <div class="step" data-s="1"><b>1</b>🤖 Modello</div>
-    <div class="step" data-s="2"><b>2</b>📷 Foto</div>
-    <div class="step" data-s="3"><b>3</b>✔️ Controlla</div>
-    <div class="step" data-s="4"><b>4</b>🏆 Punti</div>
-  </div>
-</div></header>
+<header><div class="wrap hd"><h1>🃏 Punti Burraco</h1>
+  <div class="hb"><button id="binfo" aria-label="Informazioni: come si usa">ⓘ</button><button id="bset" aria-label="Impostazioni">⚙️</button></div></div>
+  <div id="steps" hidden><div class="step" data-s="1"></div><div class="step" data-s="2"></div><div class="step" data-s="3"></div><div class="step" data-s="4"></div></div>
+</header>
 
 <style>
 .main{padding:18px 0}
@@ -81,14 +75,159 @@ header p{margin:6px 0 0;color:#cfe5d8;max-width:60ch}
 .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
 .howsvg{max-width:360px;margin:8px auto 14px}.howsvg svg{width:100%;height:auto;display:block}
 </style>
+
+<style>
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:28px}
+.hb{display:flex;gap:8px}.hb button{width:46px;height:46px;border-radius:50%;background:#ffffff22;color:#fff;font-size:22px;padding:0;display:grid;place-items:center}
+.sb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sbt{border-radius:16px;padding:12px;color:#fff}.sbt.t1{background:var(--t1,#2f6fdb)}.sbt.t2{background:var(--t2,#e07a1f)}
+.sbt small{display:block;opacity:.9;font-size:14px;min-height:18px}.sbt b{display:block;font-size:40px;line-height:1.1}
+.sbg{grid-column:1/-1;text-align:center;color:var(--mute);font-size:14px}
+.first{background:var(--card);border:2px solid var(--felt);border-radius:16px;padding:16px;display:grid;gap:14px;margin-bottom:12px}
+.first[hidden]{display:none}
+.first h2{margin:0}.fq{display:grid;gap:6px}
+.fq select,.fq input{font:inherit;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.big1{background:var(--ok);color:#fff;font-weight:800;font-size:18px;width:100%}
+#bman{width:100%}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchips button{min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:15px}
+.panel{position:fixed;inset:0;background:#0009;z-index:7;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:10px}
+.panel[hidden]{display:none}
+.pbox{background:var(--bg);color:var(--ink);border-radius:18px;padding:14px;width:100%;max-width:640px;margin:auto 0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-14px;background:var(--bg);padding:6px 0;z-index:2}
+.ph h2{margin:0;font-size:22px}.pclose{background:var(--felt);color:#fff;font-weight:700;padding:0 14px}
+.howuse{padding-left:22px;display:grid;gap:8px;font-size:16px}
+.bg.dub{border:3px dashed #f5c518;box-shadow:0 0 0 2px #0006}
+.bg .wk{position:absolute;top:-12px;right:-12px;font-size:18px;filter:drop-shadow(0 1px 1px #0008)}
+</style>
 <div class="main wrap">
+  <section class="first" id="first" hidden>
+    <h2>👋 Prima di cominciare</h2>
+    <p class="why">Tre domande, una volta sola. Potrai cambiare tutto dopo, da ⚙️ Impostazioni.</p>
+    <label class="fq"><b>1. 📜 Con quale regolamento giocate?</b><select id="frule"></select></label>
+    <div class="fq"><b>2. 👥 Chi gioca?</b><small class="why">Si può anche lasciare vuoto.</small>
+      <div class="names"><div class="nt t1b"><b>🔵 Squadra 1</b><input id="f0" placeholder="Giocatore" autocomplete="off"><input id="f1" placeholder="Giocatore" autocomplete="off"></div>
+      <div class="nt t2b"><b>🟠 Squadra 2</b><input id="f2" placeholder="Giocatore" autocomplete="off"><input id="f3" placeholder="Giocatore" autocomplete="off"></div></div>
+      <div class="pchips" data-for="f"></div></div>
+    <label class="fq"><b>3. 🏆 A quanti punti si vince?</b><input id="fgoal" type="number" inputmode="numeric" value="2005"></label>
+    <button id="fok" class="big1">✔ Iniziamo</button>
+  </section>
+  <section class="sb" id="sb"></section>
   <section class="guide" id="guide">
-    <h2 id="gt">Per cominciare, scegli il modello</h2>
-    <p id="gp">Il modello è il file <b>best.onnx</b> che riconosce le carte (lo trovi su Drive, cartella burraco → modello). Basta sceglierlo una volta: l'app se lo ricorda.</p>
+    <h2 id="gt">Preparo l'app…</h2>
+    <p id="gp">Qualche secondo e puoi fotografare la prima smazzata.</p>
     <div class="bar" id="bar"><i></i></div>
     <button id="go">🤖 Scegli il modello</button>
-    <div class="small" id="small"></div>
+    <button id="bman" class="lite">✏️ Scrivi i punti a mano</button>
   </section>
+</div>
+
+<style>
+#view{display:none}
+.photo{position:relative;background:var(--felt);border-radius:16px;overflow:hidden;margin-bottom:8px}
+.photo canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.hint{font-size:14px;color:var(--mute);margin:0 0 16px}
+#board{position:relative;background:var(--felt);border-radius:16px;overflow:hidden;margin-bottom:8px;touch-action:manipulation}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 2px 8px}.bhead b{font-size:18px}.bhead span{font-size:14px;color:var(--mute)}
+.bg{position:absolute;border:2px solid var(--c);border-radius:8px;background:#00000026;cursor:pointer}
+.bg.ok{border-style:solid;box-shadow:0 0 0 2px #fff8}
+.bg .ck{position:absolute;top:-11px;right:-11px;width:22px;height:22px;border-radius:50%;background:#1d9a55;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;box-shadow:0 1px 3px #0006}
+.bc{position:absolute;background:#fff;border-radius:4px;display:grid;place-items:center;text-align:center;font-weight:800;line-height:1.05;color:#111;box-shadow:0 1px 1px #0005;overflow:hidden;white-space:nowrap;pointer-events:none}
+.bc.r{color:var(--red)}.bc.do{background:#2b4fa8;color:#fff}.bc.fx{outline:2px solid #e0761f}
+#zoom{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:8;padding:14px}
+.zbox{background:var(--card);color:var(--ink);border-radius:18px;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;display:grid;gap:12px;border-top:10px solid var(--c)}
+.zbox h3{margin:0;font-size:20px}
+.zcards{display:flex;flex-wrap:wrap;gap:8px}
+.zc{width:64px;height:90px;border-radius:8px;background:#fff;border:1px solid #c9d2cc;color:#111;font-weight:800;font-size:22px;display:grid;place-items:center;align-content:center;gap:2px;line-height:1;box-shadow:0 2px 4px #0003;padding:0}
+.zc i{font-style:normal;font-size:28px}.zc.r{color:var(--red)}.zc.do{background:#2b4fa8;color:#fff}.zc.fx{border:3px solid #e0761f}
+.zadd{width:64px;height:90px;border-radius:8px;background:none;border:2px dashed var(--mute);color:var(--mute);font-size:30px;padding:0}
+.zdone{background:var(--felt);color:#fff;font-weight:700}
+</style>
+<div class="wrap" id="view">
+  <div class="bhead"><b>🃏 Le carte come le ho lette</b><span id="bcount"></span></div>
+  <div id="board"></div>
+  <p class="hint">👆 Tocca un gruppo per ingrandirlo e correggere le carte. I gruppi con il <b>bordo giallo ⚠️</b> sono quelli su cui ho dubbi. Toccando fuori dalle carte il gruppo torna piccolo con la spunta ✓.</p>
+</div>
+<div id="zoom"><div class="zbox" id="zbox"></div></div>
+
+<style>
+#res{display:none;padding-bottom:40px}
+#res h2{font-size:24px;margin:8px 0 12px;line-height:1.1}
+.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.team{border-radius:16px;padding:14px;color:#fff}
+.team h3{margin:0;font-size:16px;font-weight:600;opacity:.9}
+.team .big{font-size:44px;font-weight:800;line-height:1.05;margin:2px 0 8px}
+.team ul{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:2px}
+.team li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ffffff33;padding-top:2px}
+.t1{background:var(--t1)}.t2{background:var(--t2)}
+.opts{display:grid;gap:8px;margin-bottom:18px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px}
+.opt span{font-weight:600}
+.cyc{background:var(--felt);color:#fff;padding:6px 14px;font-weight:600;text-align:left;line-height:1.2}
+.cyc small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.groups{display:grid;gap:10px}
+.grp{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:14px;padding:12px;display:grid;gap:10px}
+.grp header{all:unset;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.grp header b{font-size:17px}.grp header em{font-style:normal;font-weight:800;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{display:grid;place-items:center;width:38px;height:52px;border-radius:6px;background:#fff;border:1px solid #c9d2cc;color:#111;font-weight:800;font-size:14px;line-height:1;box-shadow:0 1px 2px #0002}
+.chip i{font-style:normal;font-size:18px}
+.chip.r{color:var(--red)}.chip.side{width:52px;height:38px;grid-auto-flow:column;gap:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.why{font-size:13px;color:var(--mute);margin:0}
+.warn{font-size:14px;margin:0;padding:8px 10px;border-radius:10px;background:light-dark(#fdecec,#3a1a1d);color:light-dark(#9b1c26,#ffb3b9);font-weight:600}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+summary{font-weight:600;cursor:pointer;min-height:28px}
+details li{font-size:15px}
+</style>
+<div class="wrap" id="res">
+  <h2 id="rt">Punti della smazzata</h2>
+  <div class="tot" id="tot"></div>
+  <div class="opts" id="opts"></div>
+  <button id="addg">➕ Aggiungi questa smazzata alla partita</button>
+</div>
+<div class="wrap">
+  <details class="rules" id="game" open>
+    <summary>📒 Partita in corso: <b id="gsum"></b></summary>
+    <div class="scroll"><table id="diary"></table></div>
+    <p class="why" id="gwin"></p>
+    <div class="btns"><button id="gundo" class="lite">↩️ Togli l'ultima smazzata</button><button id="gshare" class="lite">📤 Manda il punteggio</button><button id="gend" class="lite">🏁 Chiudi e archivia la partita</button></div>
+  </details>
+</div>
+
+
+<style>
+#sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:9}
+#sheet .box{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px;display:grid;gap:12px;max-height:92vh;overflow:auto}
+#sheet h3{margin:0;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+#sheet h3 button{background:var(--line);color:var(--ink);width:44px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.grid button{background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:800;font-size:17px;padding:0}
+.grid button.sel{border-color:var(--red);background:var(--red);color:#fff}
+.suits{grid-template-columns:repeat(4,minmax(0,1fr))}.suits button{font-size:26px}
+.suits .r{color:var(--red)}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.row2 button{flex:1;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:600}
+#ok{background:var(--ok);color:#fff;font-weight:800;font-size:17px}
+#del{background:none;color:var(--red);border:2px solid var(--red);font-weight:600}
+</style>
+<div id="sheet"><div class="box">
+  <h3><span id="st">Che carta è?</span><button id="x" aria-label="Chiudi">✕</button></h3>
+  <p class="why" id="sp"></p>
+  <div class="grid" id="ranks"></div>
+  <div class="grid suits" id="suits"></div>
+  <div class="row2"><button id="bjk">🤡 Jolly</button><button id="bdo">🂠 Dorso (carta coperta)</button></div>
+  <button id="ok">✔ Conferma</button>
+  <button id="del">🗑 Togli questa carta</button>
+</div></div>
+
+
+<div class="panel" id="pinfo" hidden><div class="pbox">
+  <div class="ph"><h2>ⓘ Come si usa</h2><button class="pclose" data-close="pinfo">✕ Chiudi</button></div>
+  <ol class="howuse"><li>📷 A fine smazzata tocca <b>Fotografa la smazzata</b> e scatta la foto dall'alto.</li>
+    <li>👆 Guarda il tavolo disegnato: tocca i gruppi con il <b>bordo giallo ⚠️</b>, sono quelli su cui l'app ha dubbi.</li>
+    <li>✔ Controlla i punti e tocca <b>Aggiungi alla partita</b>.</li></ol>
   <details class="rules" id="howto">
     <summary>🃏 Come disporre le carte sul tavolo <span class="mute">· leggilo prima della prima foto</span></summary>
     <p class="why">L'app capisce di chi sono le carte da come sono messe nella foto. Basta seguire poche regole, le stesse per ogni tavolo.</p>
@@ -133,101 +272,26 @@ header p{margin:6px 0 0;color:#cfe5d8;max-width:60ch}
 </svg></div>
     <p class="why">📱 Telefoni, sigarette, portafogli, soldi e mani possono restare sul tavolo, ma è meglio che non coprano le carte. Fotografa dall'alto, con tutte le carte dentro l'inquadratura.</p>
   </details>
+  <details class="rules"><summary>📷 Come fare la foto</summary><ul>
+    <li>Stai sopra il tavolo e tieni il telefono dritto, parallelo al tavolo.</li>
+    <li>Tutte le carte devono stare dentro la foto: colonne, carte in mano e mazzetto.</li>
+    <li>Telefoni, bicchieri, soldi e mani possono restare sul tavolo, ma non devono coprire le carte.</li>
+    <li>Evita i riflessi forti della lampada sulle carte.</li></ul></details>
+  <details class="rules"><summary>👆 Come si controlla</summary><ul>
+    <li>Tocca un gruppo del tavolo disegnato: si apre ingrandito.</li>
+    <li>Tocca una carta per correggerla o toglierla. Con ➕ aggiungi una carta che manca.</li>
+    <li>Tocca fuori dalle carte: il gruppo torna piccolo con la spunta ✓.</li>
+    <li>Le carte con il bordo arancione le ha corrette l'app da sola: guardale bene.</li>
+    <li>Se la foto non si può fare, usa <b>✏️ Scrivi i punti a mano</b>.</li></ul></details>
+  <details class="rules"><summary>🔒 Le tue foto</summary><p class="why">Le foto e i punteggi restano solo sul tuo telefono. L'app non li manda a nessuno.</p></details>
+</div></div>
+<div class="panel" id="pset" hidden><div class="pbox">
+  <div class="ph"><h2>⚙️ Impostazioni</h2><button class="pclose" data-close="pset">✕ Chiudi</button></div>
   <details class="rules" id="rules">
-    <summary>⚙️ Regolamento: <b id="rname"></b> <span class="mute">· tocca per vedere o cambiare</span></summary>
+    <summary>📜 Regolamento: <b id="rname"></b> <span class="mute">· tocca per vedere o cambiare</span></summary>
     <p class="why">Ogni riga è un regolamento, ogni colonna un valore. «—» vuol dire che in quel regolamento quella cosa non c'è. Tocca ◯ per scegliere la riga da usare. Le righe già pronte non si modificano: per cambiare dei valori crea un regolamento tuo con ➕ e scrivi i numeri nelle caselle.</p>
     <div class="scroll"><table id="rtab"></table></div>
     <button id="radd">➕ Nuovo regolamento (copia di quello scelto)</button>
-  </details>
-  <details class="rules" id="game" open>
-    <summary>📒 Partita in corso: <b id="gsum"></b></summary>
-    <div class="names">
-      <div class="nt t1b"><b>🔵 Squadra 1</b><small>siedono in alto e in basso nella foto</small>
-        <input id="n0" placeholder="Giocatore" autocomplete="off"><input id="n1" placeholder="Giocatore" autocomplete="off"></div>
-      <div class="nt t2b"><b>🟠 Squadra 2</b><small>siedono a sinistra e a destra nella foto</small>
-        <input id="n2" placeholder="Giocatore" autocomplete="off"><input id="n3" placeholder="Giocatore" autocomplete="off"></div>
-    </div>
-    <label class="goal">🏆 Si vince a <input id="goal" type="number" inputmode="numeric"> punti</label>
-    <div class="scroll"><table id="diary"></table></div>
-    <p class="why" id="gwin"></p>
-    <div class="btns"><button id="gundo" class="lite">↩️ Togli l'ultima smazzata</button><button id="gend" class="lite">📦 Chiudi e archivia la partita</button></div>
-  </details>
-  <details class="rules" id="arch">
-    <summary>🗄️ Partite archiviate <span class="mute" id="acount"></span></summary>
-    <div id="alist"></div>
-  </details>
-</div>
-
-<style>
-#view{display:none}
-.photo{position:relative;background:var(--felt);border-radius:16px;overflow:hidden;margin-bottom:8px}
-.photo canvas{display:block;width:100%;height:auto;touch-action:manipulation}
-.hint{font-size:14px;color:var(--mute);margin:0 0 16px}
-#board{position:relative;background:var(--felt);border-radius:16px;overflow:hidden;margin-bottom:8px;touch-action:manipulation}
-.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 2px 8px}.bhead b{font-size:18px}.bhead span{font-size:14px;color:var(--mute)}
-.bg{position:absolute;border:2px solid var(--c);border-radius:8px;background:#00000026;cursor:pointer}
-.bg.ok{border-style:solid;box-shadow:0 0 0 2px #fff8}
-.bg .ck{position:absolute;top:-11px;right:-11px;width:22px;height:22px;border-radius:50%;background:#1d9a55;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;box-shadow:0 1px 3px #0006}
-.bc{position:absolute;background:#fff;border-radius:4px;display:grid;place-items:center;text-align:center;font-weight:800;line-height:1.05;color:#111;box-shadow:0 1px 1px #0005;overflow:hidden;white-space:nowrap;pointer-events:none}
-.bc.r{color:var(--red)}.bc.do{background:#2b4fa8;color:#fff}.bc.fx{outline:2px solid #e0761f}
-#zoom{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:8;padding:14px}
-.zbox{background:var(--card);color:var(--ink);border-radius:18px;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;display:grid;gap:12px;border-top:10px solid var(--c)}
-.zbox h3{margin:0;font-size:20px}
-.zcards{display:flex;flex-wrap:wrap;gap:8px}
-.zc{width:64px;height:90px;border-radius:8px;background:#fff;border:1px solid #c9d2cc;color:#111;font-weight:800;font-size:22px;display:grid;place-items:center;align-content:center;gap:2px;line-height:1;box-shadow:0 2px 4px #0003;padding:0}
-.zc i{font-style:normal;font-size:28px}.zc.r{color:var(--red)}.zc.do{background:#2b4fa8;color:#fff}.zc.fx{border:3px solid #e0761f}
-.zadd{width:64px;height:90px;border-radius:8px;background:none;border:2px dashed var(--mute);color:var(--mute);font-size:30px;padding:0}
-.zdone{background:var(--felt);color:#fff;font-weight:700}
-</style>
-<div class="wrap" id="view">
-  <div class="bhead"><b>🃏 Le carte come le ho lette</b><span id="bcount"></span></div>
-  <div id="board"></div>
-  <p class="hint">👆 Tocca un gruppo di carte: si ingrandisce e puoi correggere le carte sbagliate. Toccalo di nuovo fuori dalle carte e torna piccolo con la spunta ✓ (controllato).</p>
-  <details id="phd"><summary>📷 Vedi la foto originale</summary>
-    <div class="photo"><canvas id="cv"></canvas></div>
-    <p class="hint">Qui puoi aggiungere una carta che non ho trovato per niente: tocca il punto della foto dove si trova.</p>
-  </details>
-</div>
-<div id="zoom"><div class="zbox" id="zbox"></div></div>
-
-<style>
-#res{display:none;padding-bottom:40px}
-#res h2{font-size:24px;margin:8px 0 12px;line-height:1.1}
-.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.team{border-radius:16px;padding:14px;color:#fff}
-.team h3{margin:0;font-size:16px;font-weight:600;opacity:.9}
-.team .big{font-size:44px;font-weight:800;line-height:1.05;margin:2px 0 8px}
-.team ul{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:2px}
-.team li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ffffff33;padding-top:2px}
-.t1{background:var(--t1)}.t2{background:var(--t2)}
-.opts{display:grid;gap:8px;margin-bottom:18px}
-.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px}
-.opt span{font-weight:600}
-.cyc{background:var(--felt);color:#fff;padding:6px 14px;font-weight:600;text-align:left;line-height:1.2}
-.cyc small{display:block;font-weight:400;font-size:12px;opacity:.8}
-.groups{display:grid;gap:10px}
-.grp{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:14px;padding:12px;display:grid;gap:10px}
-.grp header{all:unset;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.grp header b{font-size:17px}.grp header em{font-style:normal;font-weight:800;font-size:18px}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chip{display:grid;place-items:center;width:38px;height:52px;border-radius:6px;background:#fff;border:1px solid #c9d2cc;color:#111;font-weight:800;font-size:14px;line-height:1;box-shadow:0 1px 2px #0002}
-.chip i{font-style:normal;font-size:18px}
-.chip.r{color:var(--red)}.chip.side{width:52px;height:38px;grid-auto-flow:column;gap:2px}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
-.why{font-size:13px;color:var(--mute);margin:0}
-.warn{font-size:14px;margin:0;padding:8px 10px;border-radius:10px;background:light-dark(#fdecec,#3a1a1d);color:light-dark(#9b1c26,#ffb3b9);font-weight:600}
-details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-summary{font-weight:600;cursor:pointer;min-height:28px}
-details li{font-size:15px}
-</style>
-<div class="wrap" id="res">
-  <h2 id="rt">Punti della smazzata</h2>
-  <div class="tot" id="tot"></div>
-  <button id="addg">➕ Aggiungi questa smazzata alla partita</button>
-  <div class="opts" id="opts"></div>
-  <h2>Gruppi di carte trovati</h2>
-  <p class="hint">Ogni gruppo è una combinazione calata o le carte rimaste in mano. Se un gruppo è assegnato male, tocca il pulsante e cambia.</p>
-  <div class="groups" id="groups"></div>
   <details>
     <summary>📖 Come conto i punti</summary>
     <ul>
@@ -239,36 +303,45 @@ details li{font-size:15px}
       <li>A terra non esistono combinazioni di meno di 3 carte: un pezzetto di 1 o 2 carte allineato a una colonna lo unisco a quella colonna.</li><li>Solo le carte in colonna sono calate. Le carte messe in fila orizzontale sono quelle rimaste in mano.</li><li>Il tipo di burraco lo decido contando le carte: almeno 7 senza jolly né 2 usati come matta è pulito; 7 o più carte in scala complete, senza buchi, più una matta che non sostituisce nessuna carta (o 7 carte uguali più una matta) è semipulito; se la matta copre un buco della scala è sporco; altrimenti sporco. Il 2 non è una matta se è al suo posto nella scala dello stesso seme (2, 3, 4…).</li><li>Controllo anche che la combinazione sia valida: scala dello stesso seme senza buchi, oppure carte uguali, con al massimo una matta. Se non lo è, te lo segnalo in rosso.</li><li>In una colonna di carte uguali, se una sola è letta diversa la correggo da solo (bordo arancione).</li>
     </ul>
   </details>
-</div>
+  </details>
+  <details class="rules" id="players"><summary>👥 Giocatori e squadre</summary>
+    <div class="names">
+      <div class="nt t1b"><b>🔵 Squadra 1</b><small>siedono in alto e in basso nella foto</small>
+        <input id="n0" placeholder="Giocatore" autocomplete="off"><input id="n1" placeholder="Giocatore" autocomplete="off"></div>
+      <div class="nt t2b"><b>🟠 Squadra 2</b><small>siedono a sinistra e a destra nella foto</small>
+        <input id="n2" placeholder="Giocatore" autocomplete="off"><input id="n3" placeholder="Giocatore" autocomplete="off"></div>
+    </div>
+    <label class="goal">🏆 Si vince a <input id="goal" type="number" inputmode="numeric"> punti</label>
+    <p class="why">Tocca un nome già usato per metterlo nella prima casella libera (o in quella che hai appena toccato).</p>
+    <div class="pchips" data-for="n"></div>
+  </details>
+  <details class="rules" id="arch">
+    <summary>🗄️ Partite archiviate <span class="mute" id="acount"></span></summary>
+    <div id="alist"></div>
+  </details>
+  <!-- da aggiornare a ogni pubblicazione -->
+<p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 12:00</p>
 
-<!-- da aggiornare a ogni pubblicazione -->
-<p id="ver" class="why" style="text-align:center;padding:16px">Versione 28 dicembre 2026, ore 20:15</p>
-
-<style>
-#sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:9}
-#sheet .box{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px;display:grid;gap:12px;max-height:92vh;overflow:auto}
-#sheet h3{margin:0;font-size:20px;display:flex;justify-content:space-between;align-items:center}
-#sheet h3 button{background:var(--line);color:var(--ink);width:44px;font-size:20px}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.grid button{background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:800;font-size:17px;padding:0}
-.grid button.sel{border-color:var(--red);background:var(--red);color:#fff}
-.suits{grid-template-columns:repeat(4,minmax(0,1fr))}.suits button{font-size:26px}
-.suits .r{color:var(--red)}
-.row2{display:flex;gap:8px;flex-wrap:wrap}
-.row2 button{flex:1;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:600}
-#ok{background:var(--ok);color:#fff;font-weight:800;font-size:17px}
-#del{background:none;color:var(--red);border:2px solid var(--red);font-weight:600}
-</style>
-<div id="sheet"><div class="box">
-  <h3><span id="st">Che carta è?</span><button id="x" aria-label="Chiudi">✕</button></h3>
-  <p class="why" id="sp"></p>
-  <div class="grid" id="ranks"></div>
-  <div class="grid suits" id="suits"></div>
-  <div class="row2"><button id="bjk">🤡 Jolly</button><button id="bdo">🂠 Dorso (carta coperta)</button></div>
-  <button id="ok">✔ Conferma</button>
-  <button id="del">🗑 Togli questa carta</button>
+  <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
+    <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
+    <div class="small" id="small"></div>
+  <details id="phd"><summary>📷 Vedi la foto originale</summary>
+    <div class="photo"><canvas id="cv"></canvas></div>
+    <p class="hint">Qui puoi aggiungere una carta che non ho trovato per niente: tocca il punto della foto dove si trova.</p>
+  </details>
+  <h2>Gruppi di carte trovati</h2>
+  <p class="hint">Ogni gruppo è una combinazione calata o le carte rimaste in mano. Se un gruppo è assegnato male, tocca il pulsante e cambia.</p>
+  <div class="groups" id="groups"></div>
+    <button id="devoff" class="lite">Nascondi l'area sviluppatore</button>
+  </details>
 </div></div>
-
+<div class="panel" id="pman" hidden><div class="pbox">
+  <div class="ph"><h2>✏️ Punti scritti a mano</h2><button class="pclose" data-close="pman">✕ Chiudi</button></div>
+  <p class="why">Scrivi il totale della smazzata di ogni squadra, con il meno davanti se è negativo.</p>
+  <div class="names"><label class="nt t1b"><b id="ml0">🔵 Squadra 1</b><input id="m0" type="number" inputmode="numeric" placeholder="0"></label>
+  <label class="nt t2b"><b id="ml1">🟠 Squadra 2</b><input id="m1" type="number" inputmode="numeric" placeholder="0"></label></div>
+  <button id="mok" class="big1">➕ Aggiungi alla partita</button>
+</div></div>
 <input type="file" id="fm" accept=".onnx" hidden>
 <input type="file" id="fp" accept="image/*" hidden>
 
@@ -315,7 +388,7 @@ function say(t,p,btn,step){$('gt').textContent=t;$('gp').innerHTML=p;if(btn!=nul
 function bar(f){const b=$('bar');b.style.display=f==null?'none':'block';b.firstChild.style.width=((f||0)*100)+'%'}
 
 let mode='model';
-$('go').onclick=()=>mode=='model'?$('fm').click():$('fp').click();
+$('go').onclick=()=>{awake();mode=='model'?$('fm').click():$('fp').click()};
 
 async function useModel(buf,name){
   say('Preparo il modello…','Qualche secondo, poi puoi fare la foto.',null,1);$('go').disabled=true;
@@ -323,7 +396,7 @@ async function useModel(buf,name){
     for(const n of [960,1280,640,1024,1600]){try{await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',new Float32Array(3*n*n),[1,3,n,n])});N=n;break}catch(e){}}}
   catch(e){sess=null;$('go').disabled=false;say('Il modello non si apre','Controlla di aver scelto il file <b>best.onnx</b>. Dettaglio: '+String(e.message||e).slice(0,140),'🤖 Scegli il modello',1);return false}
   $('go').disabled=false;mode='photo';
-  say('Ora fotografa il tavolo','Mettiti sopra il tavolo e inquadra tutte le carte: le colonne delle due squadre, le carte rimaste in mano e il mazzetto coperto. Va bene anche una foto già fatta.','📷 Fai o scegli la foto',2);
+  say('Pronti per la smazzata','A fine smazzata fotografa il tavolo dall\'alto, con tutte le carte dentro la foto. Va bene anche una foto già fatta.','📷 Fotografa la smazzata',2);
   $('small').innerHTML='<span>🤖 Modello: '+esc(name)+'</span><button id="chm">cambia modello</button>';
   $('chm').onclick=()=>$('fm').click();
   pendingPhoto().then(ok=>{if(!ok)restoreLast()});
@@ -348,7 +421,7 @@ async function restoreLast(){const L=await loadLast();if(!L||!L.photo||img)retur
   try{const bmp=await createImageBitmap(L.photo);img=document.createElement('canvas');img.width=bmp.width;img.height=bmp.height;img.getContext('2d').drawImage(bmp,0,0);
     ({cards,groups,closer,pozzo,pozzoAuto,why,nDorso,Lg,added}=L);render();
     const quando=new Date(L.time).toLocaleString('it-IT',{weekday:'long',hour:'2-digit',minute:'2-digit'});
-    say('Ho ripreso l\'ultima smazzata','È la foto di '+esc(quando)+', con le correzioni che avevi fatto. Puoi continuare da qui oppure fare una nuova foto.','📷 Nuova foto',3)}catch(e){}}
+    say('Ho ripreso l\'ultima smazzata','È la foto di '+esc(quando)+', con le correzioni che avevi fatto. Puoi continuare da qui oppure fotografare la prossima smazzata.','📷 Fotografa la smazzata',3)}catch(e){}}
 /* ---------- foto e lettura ---------- */
 $('fp').onchange=e=>{const f=e.target.files[0];e.target.value='';readPhoto(f)};
 async function readPhoto(f){if(!f||!sess)return;
@@ -361,8 +434,8 @@ async function readPhoto(f){if(!f||!sess)return;
     zg=-1;$('zoom').style.display='none';cards=await detect(img);bar(.6);cards=await zoomAces(bmp,s,cards);bar(.9);added=false;
     build();bar(null);
     $('go').disabled=false;
-    say(cards.length?'Controlla le carte trovate':'Non ho trovato carte',cards.length?'Ho trovato <b>'+cards.filter(c=>c.n!='DORSO').length+' carte</b>. Guarda la foto e i gruppi qui sotto: se qualcosa è sbagliato, toccalo e correggilo. I punti si aggiornano da soli.':'Prova con una foto più vicina e dall\'alto, con buona luce.','📷 Nuova foto',3);
-  }catch(err){bar(null);$('go').disabled=false;say('Qualcosa non ha funzionato','Riprova con un\'altra foto. Dettaglio: '+esc(String(err.message||err).slice(0,140)),'📷 Fai o scegli la foto',2)}
+    say(cards.length?'Controlla le carte trovate':'Non ho trovato carte',cards.length?'Ho trovato <b>'+cards.filter(c=>c.n!='DORSO').length+' carte</b>. Tocca i gruppi con il bordo giallo ⚠️ per controllarli, poi aggiungi i punti alla partita.':'Prova con una foto più vicina e dall\'alto, con buona luce.','📷 Fotografa un\'altra smazzata',3);
+  }catch(err){bar(null);$('go').disabled=false;say('Qualcosa non ha funzionato','Riprova con un\'altra foto. Dettaglio: '+esc(String(err.message||err).slice(0,140)),'📷 Fotografa la smazzata',2)}
 }
 /* app Android: se il telefono ha chiuso l'app mentre era aperta la fotocamera, la foto scattata la recupero qui */
 async function pendingPhoto(){try{const b=window.AndroidFoto&&AndroidFoto.pending();if(!b)return false;
@@ -614,21 +687,24 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function chip(n,side,fx){if(fx)return chip(n,side).replace('class="chip','style="border:2px solid #e0761f" class="chip');if(n=='JK')return'<span class="chip'+(side?' side':'')+'"><i>🤡</i></span>';if(n=='DORSO')return'<span class="chip'+(side?' side':'')+'" style="background:#2b4fa8;color:#fff">🂠</span>';
   const s=suitOf(n);return'<span class="chip'+(s=='H'||s=='D'?' r':'')+(side?' side':'')+'">'+rankOf(n)+'<i>'+SYM[s]+'</i></span>'}
 /* tavolo disegnato: ogni carta letta diventa una tessera pulita al suo posto, ogni gruppo ha il bordo della squadra */
+/* un gruppo va controllato se l'app ha dubbi: combinazione non valida, carte corrette da sola o lette con poca sicurezza */
+function dubious(G){if(G.dorso)return false;return !!((G.role<2&&G.warn)||G.cs.some(c=>c.fixed||c.add||(c.p!=null&&c.p<.6)))}
 function board(){const B=$('board'),W=B.clientWidth||360,k=W/img.width;B.style.height=Math.round(img.height*k)+'px';
   // disegno fedele: ogni gruppo sta esattamente dove sta nella foto, con la sua direzione e la sua misura.
   // Le carte del gruppo diventano tessere pulite tutte uguali, in fila lungo il gruppo, nell'ordine della foto.
   // Se sono piccole basta toccare il gruppo: si apre ingrandito.
-  let h='',nOk=0,nG=0;
+  let h='',nOk=0,nG=0,nDub=0;
   groups.forEach((G,i)=>{const pad=3;
     if(!G.dorso){nG++;if(G.ok)nOk++}
-    h+='<div class="bg'+(G.ok?' ok':'')+'" data-g="'+i+'" style="--c:'+(G.dorso?'#b33':COL[G.role])+';left:'+((G.x1*k)-pad)+'px;top:'+((G.y1*k)-pad)+'px;width:'+((G.x2-G.x1)*k+pad*2)+'px;height:'+((G.y2-G.y1)*k+pad*2)+'px">'+(G.ok?'<span class="ck">✓</span>':'')+'</div>';
+    const dub=!G.ok&&dubious(G);if(dub)nDub++;
+    h+='<div class="bg'+(G.ok?' ok':'')+(dub?' dub':'')+'" data-g="'+i+'" style="--c:'+(G.dorso?'#b33':COL[G.role])+';left:'+((G.x1*k)-pad)+'px;top:'+((G.y1*k)-pad)+'px;width:'+((G.x2-G.x1)*k+pad*2)+'px;height:'+((G.y2-G.y1)*k+pad*2)+'px">'+(G.ok?'<span class="ck">✓</span>':dub?'<span class="wk">⚠️</span>':'')+'</div>';
     const gw=(G.x2-G.x1)*k,gh=(G.y2-G.y1)*k,vt=gh>gw,pk=posKey(G.cs,vt),cs=[...G.cs].sort((a,b)=>pk(a)-pk(b)),n=cs.length,gap=1;
     cs.forEach((c,j)=>{const w=vt?gw:(gw-gap*(n-1))/n,hh=vt?(gh-gap*(n-1))/n:gh,x=G.x1*k+(vt?0:j*(w+gap)),y=G.y1*k+(vt?j*(hh+gap):0);
       const red=/[HD]$/.test(c.n)&&c.n!='JK',two=!vt&&hh>w*1.3;
       const t=c.n=='DORSO'?'🂠':c.n=='JK'?'🤡':two?rankOf(c.n)+'<br>'+SYM[suitOf(c.n)]:rankOf(c.n)+SYM[suitOf(c.n)];
       const fs=Math.max(7,Math.min(15,two?Math.min(w*.5,hh*.3):Math.min(w*.38,hh*.72)));
       h+='<div class="bc'+(red?' r':'')+(c.n=='DORSO'?' do':'')+(c.fixed||c.add?' fx':'')+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+hh+'px;font-size:'+fs+'px">'+t+'</div>'})});
-  B.innerHTML=h;$('bcount').textContent=nG?'controllati '+nOk+' su '+nG:'';
+  B.innerHTML=h;$('bcount').textContent=!nG?'':nDub?'⚠️ da controllare: '+nDub:'✔ nessun dubbio';
   if(zg>=0)zoomRender();
 }
 let zg=-1;addEventListener('resize',()=>{if(img&&groups.length)board()});
@@ -669,7 +745,7 @@ function closeWarn(){
   return ok?'':'<p class="warn">⚠️ Per chiudere serve '+NEED[r.need]+', ma per '+esc(tn(closer))+' non lo vedo. Controlla chi ha chiuso o il tipo dei suoi burraco.</p>';
 }
 /* ---------- diario della partita ---------- */
-let GM={names:['','','',''],goal:2005,rows:[]},ARC=[],added=false;
+let GM={names:['','','',''],goal:2005,rows:[]},ARC=[],added=false,lastSlot=null,wl=null;
 try{const v=JSON.parse(localStorage.getItem('pb-partita'));if(v&&Array.isArray(v.rows))GM=v}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('pb-archivio'));if(Array.isArray(v))ARC=v}catch(e){}
 const saveG=()=>{try{localStorage.setItem('pb-partita',JSON.stringify(GM));localStorage.setItem('pb-archivio',JSON.stringify(ARC))}catch(e){}};
@@ -682,7 +758,11 @@ function table(g){const t=[0,0];
 const totals=g=>g.rows.reduce((t,r)=>[t[0]+r[0],t[1]+r[1]],[0,0]);
 function grender(){
   GM.names.forEach((v,i)=>{if(document.activeElement!==$('n'+i))$('n'+i).value=v});if(document.activeElement!==$('goal'))$('goal').value=GM.goal;
-  const t=totals(GM);$('gsum').textContent=GM.rows.length?tn(0)+' '+t[0]+' – '+t[1]+' '+tn(1):'nessuna smazzata ancora';
+  const t=totals(GM);
+  $('sb').innerHTML='<div class="sbt t1"><small>'+esc(tn(0))+'</small><b>'+t[0]+'</b></div><div class="sbt t2"><small>'+esc(tn(1))+'</small><b>'+t[1]+'</b></div>'+
+    '<div class="sbg">🏆 si vince a '+GM.goal+' · '+(GM.rows.length?GM.rows.length+(GM.rows.length==1?' smazzata giocata':' smazzate giocate'):'nessuna smazzata ancora')+'</div>';
+  $('ml0').textContent='🔵 '+tn(0);$('ml1').textContent='🟠 '+tn(1);$('gshare').style.display=GM.rows.length?'':'none';
+  $('gsum').textContent=GM.rows.length?tn(0)+' '+t[0]+' – '+t[1]+' '+tn(1):'nessuna smazzata ancora';
   $('diary').innerHTML=GM.rows.length?table(GM):'';
   const w=t[0]>=GM.goal||t[1]>=GM.goal?(t[0]>t[1]?0:t[1]>t[0]?1:-1):-2;
   $('gwin').innerHTML=w>=0?'🏆 <b>Vince '+esc(tn(w))+'!</b> Tocca «Chiudi e archivia la partita» per salvarla e cominciarne una nuova.':w==-1?'Pari oltre il traguardo: si gioca un\'altra smazzata.':
@@ -692,11 +772,15 @@ function grender(){
   $('alist').innerHTML=ARC.length?ARC.map((g,i)=>{const t=totals(g);return'<details class="ag"><summary>'+esc(day(g.end))+' · '+esc(tn(0,g))+' <b>'+t[0]+'</b> – <b>'+t[1]+'</b> '+esc(tn(1,g))+'</summary><div class="scroll"><table id="diary">'+table(g)+'</table></div><button class="lite" data-ad="'+i+'">🗑 Elimina questa partita</button></details>'}).join(''):'<p class="why">Qui troverai le partite finite.</p>';
   if(groups.length){$('addg').disabled=added;$('addg').textContent=added?'✔ Smazzata aggiunta alla partita ('+GM.rows.length+'ª)':'➕ Aggiungi questa smazzata alla partita'}
 }
-[0,1,2,3].forEach(i=>$('n'+i).oninput=e=>{GM.names[i]=e.target.value;saveG();grender();if(groups.length)render()});
+[0,1,2,3].forEach(i=>{$('n'+i).oninput=e=>{GM.names[i]=e.target.value;saveG();grender();if(groups.length)render()};$('n'+i).onchange=e=>addPlayer(e.target.value);$('n'+i).onfocus=()=>lastSlot='n'+i});
 $('goal').onchange=e=>{GM.goal=Math.max(1,+e.target.value||2005);saveG();grender()};
 $('addg').onclick=()=>{if(added)return;const T=score();GM.rows.push([T[0].tot,T[1].tot]);if(!GM.start)GM.start=Date.now();added=true;saveG();grender();saveLast();$('game').open=true};
 $('gundo').onclick=()=>{GM.rows.pop();added=false;saveG();grender()};
-$('gend').onclick=()=>{if(!GM.rows.length)return;ARC.unshift({...GM,end:Date.now()});GM={names:[...GM.names],goal:GM.goal,rows:[]};added=false;saveG();grender();$('arch').open=true};
+$('gend').onclick=e=>{if(!GM.rows.length)return;const b=e.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='🏁 Tocca di nuovo per chiudere e archiviare';setTimeout(()=>{delete b.dataset.sure;b.textContent='🏁 Chiudi e archivia la partita'},5000);return}
+  delete b.dataset.sure;b.textContent='🏁 Chiudi e archivia la partita';
+  ARC.unshift({...GM,end:Date.now()});GM={names:[...GM.names],goal:GM.goal,rows:[]};added=false;saveG();grender();
+  say('Partita archiviata','La trovi in ⚙️ Impostazioni → Partite archiviate. Il punteggio riparte da zero.','📷 Fotografa la smazzata',2)};
 $('alist').onclick=e=>{const b=e.target.closest('[data-ad]');if(!b)return;
   if(b.dataset.sure){ARC.splice(+b.dataset.ad,1);saveG();grender()}else{b.dataset.sure=1;b.textContent='🗑 Tocca di nuovo per eliminarla davvero'}};
 grender();
@@ -718,6 +802,56 @@ $('rtab').onchange=e=>{const i=e.target;if(!i.dataset.e)return;const x=RS.mine.f
   x[i.dataset.k]=i.dataset.k=='nome'?(i.value.trim()||'Senza nome'):(+i.value||0);rulesChanged()};
 $('radd').onclick=()=>{const b=R(),x={...b,id:'r'+Date.now(),nome:'Mio regolamento '+(RS.mine.length+1)};delete x.fix;RS.mine.push(x);RS.active=x.id;rulesChanged()};
 rrender();
+/* ---------- pannelli ⓘ e ⚙️ ---------- */
+const openP=id=>{$(id).hidden=false;document.body.style.overflow='hidden'};
+const closeP=id=>{$(id).hidden=true;document.body.style.overflow=''};
+$('binfo').onclick=()=>openP('pinfo');$('bset').onclick=()=>{pchips();openP('pset')};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeP(b.dataset.close));
+document.querySelectorAll('.panel').forEach(p=>p.addEventListener('click',e=>{if(e.target===p)closeP(p.id)}));
+
+/* ---------- nomi già usati: un tocco e il nome è scritto ---------- */
+let PL=[];try{PL=JSON.parse(localStorage.getItem('pb-giocatori'))||[]}catch(e){}
+GM.names.forEach(n=>{n=(n||'').trim();if(n&&!PL.includes(n))PL.push(n)});
+function addPlayer(n){n=(n||'').trim();if(!n||PL.includes(n))return;PL.unshift(n);PL=PL.slice(0,30);try{localStorage.setItem('pb-giocatori',JSON.stringify(PL))}catch(e){}pchips()}
+function pchips(){document.querySelectorAll('.pchips').forEach(box=>{const pre=box.dataset.for;
+  box.innerHTML=PL.length?PL.map(n=>'<button data-pn="'+esc(n)+'">👤 '+esc(n)+'</button>').join(''):'<span class="why">Qui compariranno i nomi già usati.</span>';
+  box.onclick=e=>{const b=e.target.closest('[data-pn]');if(!b)return;const ids=[0,1,2,3].map(i=>pre+i);
+    let t=lastSlot&&lastSlot.startsWith(pre)&&!$(lastSlot).value.trim()?lastSlot:ids.find(id=>!$(id).value.trim());
+    if(!t)t=lastSlot&&lastSlot.startsWith(pre)?lastSlot:ids[3];
+    $(t).value=b.dataset.pn;$(t).dispatchEvent(new Event('input'));lastSlot=null}})}
+[0,1,2,3].forEach(i=>{$('f'+i).onfocus=()=>lastSlot='f'+i});
+pchips();
+
+/* ---------- primo avvio: tre domande, poi mai più ---------- */
+let firstRun=false;try{firstRun=!localStorage.getItem('pb-setup')}catch(e){}
+if(firstRun){$('first').hidden=false;
+  $('frule').innerHTML=allR().map(x=>'<option value="'+esc(x.id)+'"'+(x.id==RS.active?' selected':'')+'>'+esc(x.nome)+'</option>').join('');
+  GM.names.forEach((v,i)=>$('f'+i).value=v);$('fgoal').value=GM.goal}
+$('fok').onclick=()=>{RS.active=$('frule').value;rulesChanged();
+  [0,1,2,3].forEach(i=>{GM.names[i]=$('f'+i).value.trim();addPlayer(GM.names[i])});GM.goal=Math.max(1,+$('fgoal').value||2005);saveG();grender();
+  try{localStorage.setItem('pb-setup','1')}catch(e){}$('first').hidden=true;window.scrollTo(0,0)};
+
+/* ---------- punti scritti a mano ---------- */
+$('bman').onclick=()=>{$('m0').value='';$('m1').value='';openP('pman')};
+$('mok').onclick=()=>{const a=Math.round(+$('m0').value||0),b=Math.round(+$('m1').value||0);if(!a&&!b){$('m0').focus();return}
+  GM.rows.push([a,b]);if(!GM.start)GM.start=Date.now();saveG();grender();closeP('pman');awake()};
+
+/* ---------- manda il punteggio (WhatsApp o altre app) ---------- */
+$('gshare').onclick=async()=>{const t=totals(GM);
+  const txt='🃏 Burraco – '+day(GM.start||Date.now())+'\n'+tn(0)+': '+t[0]+'\n'+tn(1)+': '+t[1]+'\n('+GM.rows.length+(GM.rows.length==1?' smazzata':' smazzate')+', si vince a '+GM.goal+')';
+  try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e&&e.name=='AbortError')return}
+  location.href='https://wa.me/?text='+encodeURIComponent(txt)};
+
+/* ---------- area sviluppatore: 5 tocchi sulla versione ---------- */
+let vt=0,vtT=0;const devShow=on=>{$('dev').hidden=!on};
+try{devShow(localStorage.getItem('pb-dev')=='1')}catch(e){}
+$('ver').onclick=()=>{clearTimeout(vtT);vtT=setTimeout(()=>vt=0,2000);if(++vt>=5){vt=0;try{localStorage.setItem('pb-dev','1')}catch(e){}devShow(true);$('dev').open=true;$('dev').scrollIntoView({behavior:'smooth'})}};
+$('devoff').onclick=()=>{try{localStorage.removeItem('pb-dev')}catch(e){}devShow(false)};
+
+/* ---------- schermo sempre acceso durante la partita ---------- */
+async function awake(){try{if('wakeLock'in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&GM.rows.length)awake()});
+
 function autoPozzo(){
   if(!pozzoAuto)return;
   if(!nDorso){pozzo=-1;why.pozzo='Non vedo il mazzetto coperto al centro: il pozzetto l\'hanno preso tutti e due.';return}
