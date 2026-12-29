@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Punti burraco</title>
 <meta name="claude:search" content="App che legge la foto di fine smazzata di burraco e calcola i punti delle due squadre. Si sceglie il modello di riconoscimento, si fotografa il tavolo dall'alto e l'app riconosce le carte, le raggruppa in combinazioni e somma burraco, chiusura, pozzetto e carte in mano. Ogni carta e ogni gruppo si può correggere con un tocco. Tavolo verde da gioco con carte bianche.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +21,7 @@ button:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
 <body>
 
 <style>
-header{background:var(--felt);color:#fff;padding:18px 0 22px}
+header{background:var(--felt);color:#fff;padding:18px 0 22px;padding-top:calc(18px + env(safe-area-inset-top,0px))}
 header h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
 header p{margin:6px 0 0;color:#cfe5d8;max-width:60ch}
 .steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -323,7 +323,7 @@ details li{font-size:15px}
   <!-- da aggiornare a ogni pubblicazione -->
 <div class="rules"><button id="reset" class="lite" style="width:100%;color:var(--red);font-weight:700">🧹 Azzera tutto</button>
     <p class="why">Cancella il punteggio, le partite archiviate, i nomi, i regolamenti che hai creato e l'ultima foto. L'app torna come la prima volta.</p></div>
-  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 12:10</p>
+  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 13:25</p>
 
   <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
     <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
