@@ -145,6 +145,7 @@ header h1{font-size:28px}
 .zcards.killing .zc{position:relative;outline:3px solid var(--red,#c0392b)}
 .zcards.killing .zc::after{content:'✕';position:absolute;top:-10px;right:-10px;width:24px;height:24px;border-radius:50%;background:var(--red,#c0392b);color:#fff;font-size:15px;line-height:24px;text-align:center}
 .zph{margin:0;display:grid;justify-items:center;gap:4px}.zph canvas{border-radius:10px;box-shadow:0 1px 4px #0005;max-width:100%}.zph figcaption{font-size:13px;color:var(--mute)}
+.zrole{width:100%;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--c);border-radius:12px;padding:10px 12px;font-size:16px;display:grid;gap:2px}.zrole small{font-size:13px;color:var(--mute)}
 .zkill{background:#fde8e6;color:#8a1c12;border-radius:10px;padding:8px 10px;font-weight:700;margin:6px 0}
 .zgone{width:100%;margin-top:8px;background:none;border:1px solid var(--line);color:var(--red,#c0392b);font-size:15px}
 .zadd{width:64px;height:90px;border-radius:8px;background:none;border:2px dashed var(--mute);color:var(--mute);font-size:30px;padding:0}
@@ -329,7 +330,7 @@ details li{font-size:15px}
   <!-- da aggiornare a ogni pubblicazione -->
 <div class="rules"><button id="reset" class="lite" style="width:100%;color:var(--red);font-weight:700">🧹 Azzera tutto</button>
     <p class="why">Cancella il punteggio, le partite archiviate, i nomi, i regolamenti che hai creato e l'ultima foto. L'app torna come la prima volta.</p></div>
-  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 29 dicembre 2026, ore 15:30</p>
+  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 30 dicembre 2026, ore 12:15</p>
 
   <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
     <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
@@ -595,8 +596,11 @@ function build(){
   // di chi sono le carte in mano: lo dice il verso delle carte, non il punto del tavolo.
   // Chi siede in alto o in basso (squadra 1) vede le carte dritte: la sua fila è orizzontale nella foto.
   // Chi siede a sinistra o a destra (squadra 2) le vede girate: la sua fila è verticale nella foto.
+  // il verso delle singole carte dice di più: dritte (più alte che larghe) = chi siede in alto o in basso,
+  // coricate (più larghe che alte) = chi siede a sinistra o a destra. La forma del gruppo serve solo se il verso non è chiaro.
   const handTeam=g=>{if(!byOri){g.side=sideOf(g);return near(g)}
-    const t=g.cs.length==1?(g.vert?0:1):(g.vert?1:0);
+    const ar=med(g.cs.map(c=>(c.x2-c.x1)/Math.max(1,c.y2-c.y1)));
+    const t=ar<.8?0:ar>1.25?1:g.cs.length==1?(g.vert?0:1):(g.vert?1:0);
     g.side=t==0?(g.cy<tc.y?'N':'S'):(g.cx<tc.x?'O':'E');return t};
   const near=g=>{if(tm.has(g))return tm.get(g);if(!C[0])return 1;if(!C[1])return 0;return (g.cx-C[0].x)**2+(g.cy-C[0].y)**2<=(g.cx-C[1].x)**2+(g.cy-C[1].y)**2?0:1};
   for(const g of groups){
@@ -732,7 +736,7 @@ let zdel=false;
 function zoomRender(){const G=groups[zg];if(!G){zg=-1;zdel=false;$('zoom').style.display='none';return}
   const who=G.dorso?'Mazzetto coperto':[tn(0),tn(1),'Carte in mano di '+tn(0),'Carte in mano di '+tn(1),'Non contato'][G.role];
   const z=$('zbox');z.style.setProperty('--c',G.dorso?'#b33':COL[G.role]);
-  z.innerHTML='<h3>Gruppo '+(zg+1)+' · '+esc(who)+'</h3>'+(img?'<figure class="zph"><canvas id="zph"></canvas><figcaption>📷 Così è nella foto</figcaption></figure>':'')+(zdel?'<p class="zkill">➖ Tocca la carta che non esiste: la tolgo. Tocca di nuovo ➖ per smettere.</p>':'<p class="why">Tocca una carta per correggerla. Con ➕ aggiungi una carta che manca, con ➖ togli una carta che non esiste (per esempio un pacchetto di sigarette letto come carta). Tocca fuori dalle carte, o il tasto qui sotto, per chiudere: il gruppo diventa controllato ✓.</p>')+
+  z.innerHTML='<h3>Gruppo '+(zg+1)+' · '+esc(who)+'</h3>'+(G.dorso?'':'<button class="zrole" data-zr="1">👤 Di chi sono: <b>'+esc(who)+'</b><small>🔄 tocca per passare alla scelta dopo</small></button>')+(img?'<figure class="zph"><canvas id="zph"></canvas><figcaption>📷 Così è nella foto</figcaption></figure>':'')+(zdel?'<p class="zkill">➖ Tocca la carta che non esiste: la tolgo. Tocca di nuovo ➖ per smettere.</p>':'<p class="why">Tocca una carta per correggerla. Con ➕ aggiungi una carta che manca, con ➖ togli una carta che non esiste (per esempio un pacchetto di sigarette letto come carta). Tocca fuori dalle carte, o il tasto qui sotto, per chiudere: il gruppo diventa controllato ✓.</p>')+
     '<div class="zcards'+(zdel?' killing':'')+'">'+G.cs.map((c,j)=>{const n=c.n,cl='zc'+(/[HD]$/.test(n)&&n!='JK'?' r':'')+(n=='DORSO'?' do':'')+(c.fixed||c.add?' fx':'');
       const t=n=='DORSO'?'🂠':n=='JK'?'<i>🤡</i>':rankOf(n)+'<i>'+SYM[suitOf(n)]+'</i>';return'<button class="'+cl+'" data-zc="'+j+'" aria-label="Carta '+(j+1)+'">'+t+'</button>'}).join('')+
     '<button class="zadd" data-za="1" aria-label="Aggiungi una carta">➕</button><button class="zadd zminus'+(zdel?' on':'')+'" data-zm="1" aria-label="Togli una carta che non esiste"><b style="font-size:44px;line-height:1">−</b></button></div>'+
@@ -754,6 +758,11 @@ $('board').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;zg=+b.d
 $('zoom').onclick=e=>{const G=groups[zg];if(!G)return;
   const c=e.target.closest('[data-zc]');if(c){if(zdel)removeCards([G.cs[+c.dataset.zc]]);else cardSheet(G.cs[+c.dataset.zc]);return}
   if(e.target.closest('[data-zm]')){zdel=!zdel;zoomRender();return}
+  if(e.target.closest('[data-zr]')){G.role=(G.role+1)%5;G.type=guess(G);
+    // se «chi ha chiuso» l'aveva indovinato l'app, lo ricalcolo: ha chiuso la squadra che non ha carte in mano
+    if(why.closer!='Scelto da te.'){const h=[0,1].map(t=>groups.some(g=>g.role==2+t));
+      if(h[0]!=h[1]){closer=h[0]?1:0;why.closer='Indovinato: è la squadra senza carte in mano.'}}
+    render();zoomRender();return}
   const x=e.target.closest('[data-zx]');if(x){if(!x.dataset.sure){x.dataset.sure=1;x.textContent='🗑 Tocca di nuovo per togliere tutto il gruppo';return}zdel=false;removeCards([...G.cs]);return}
   if(e.target.closest('[data-za]')){cur={g:G};selR=selS=selX=null;$('st').textContent='Aggiungi una carta a questo gruppo';$('sp').textContent='Scegli il numero e il seme della carta che non avevo trovato.';$('del').style.display='none';paint();$('sheet').style.display='flex';return}
   if(e.target.closest('.zbox')&&!e.target.closest('[data-zd]')&&e.target.closest('button'))return;
