@@ -330,7 +330,7 @@ details li{font-size:15px}
   <!-- da aggiornare a ogni pubblicazione -->
 <div class="rules"><button id="reset" class="lite" style="width:100%;color:var(--red);font-weight:700">🧹 Azzera tutto</button>
     <p class="why">Cancella il punteggio, le partite archiviate, i nomi, i regolamenti che hai creato e l'ultima foto. L'app torna come la prima volta.</p></div>
-  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 30 dicembre 2026, ore 12:15</p>
+  <p id="ver" class="why" style="text-align:center;padding:12px 0 4px">Versione 30 dicembre 2026, ore 12:30</p>
 
   <details class="rules" id="dev" hidden><summary>🛠️ Area sviluppatore</summary>
     <p class="why">Solo per chi sviluppa l'app. Si apre toccando 5 volte la scritta della versione.</p>
@@ -736,7 +736,8 @@ let zdel=false;
 function zoomRender(){const G=groups[zg];if(!G){zg=-1;zdel=false;$('zoom').style.display='none';return}
   const who=G.dorso?'Mazzetto coperto':[tn(0),tn(1),'Carte in mano di '+tn(0),'Carte in mano di '+tn(1),'Non contato'][G.role];
   const z=$('zbox');z.style.setProperty('--c',G.dorso?'#b33':COL[G.role]);
-  z.innerHTML='<h3>Gruppo '+(zg+1)+' · '+esc(who)+'</h3>'+(G.dorso?'':'<button class="zrole" data-zr="1">👤 Di chi sono: <b>'+esc(who)+'</b><small>🔄 tocca per passare alla scelta dopo</small></button>')+(img?'<figure class="zph"><canvas id="zph"></canvas><figcaption>📷 Così è nella foto</figcaption></figure>':'')+(zdel?'<p class="zkill">➖ Tocca la carta che non esiste: la tolgo. Tocca di nuovo ➖ per smettere.</p>':'<p class="why">Tocca una carta per correggerla. Con ➕ aggiungi una carta che manca, con ➖ togli una carta che non esiste (per esempio un pacchetto di sigarette letto come carta). Tocca fuori dalle carte, o il tasto qui sotto, per chiudere: il gruppo diventa controllato ✓.</p>')+
+  z.innerHTML='<h3>Gruppo '+(zg+1)+' · '+esc(who)+'</h3>'+(G.dorso?'':'<button class="zrole" data-zr="1">👤 Di chi sono: <b>'+esc(who)+'</b><small>🔄 tocca per passare alla scelta dopo</small></button>')+
+    (!G.dorso&&G.role<2?'<button class="zrole" data-zt="1">🃏 Che cos\'è: <b>'+esc(BNAME[G.type||0])+'</b><small>🔄 tocca per passare alla scelta dopo'+(G.tw?' · '+esc(G.tw):'')+'</small></button>':'')+(img?'<figure class="zph"><canvas id="zph"></canvas><figcaption>📷 Così è nella foto</figcaption></figure>':'')+(zdel?'<p class="zkill">➖ Tocca la carta che non esiste: la tolgo. Tocca di nuovo ➖ per smettere.</p>':'<p class="why">Tocca una carta per correggerla. Con ➕ aggiungi una carta che manca, con ➖ togli una carta che non esiste (per esempio un pacchetto di sigarette letto come carta). Tocca fuori dalle carte, o il tasto qui sotto, per chiudere: il gruppo diventa controllato ✓.</p>')+
     '<div class="zcards'+(zdel?' killing':'')+'">'+G.cs.map((c,j)=>{const n=c.n,cl='zc'+(/[HD]$/.test(n)&&n!='JK'?' r':'')+(n=='DORSO'?' do':'')+(c.fixed||c.add?' fx':'');
       const t=n=='DORSO'?'🂠':n=='JK'?'<i>🤡</i>':rankOf(n)+'<i>'+SYM[suitOf(n)]+'</i>';return'<button class="'+cl+'" data-zc="'+j+'" aria-label="Carta '+(j+1)+'">'+t+'</button>'}).join('')+
     '<button class="zadd" data-za="1" aria-label="Aggiungi una carta">➕</button><button class="zadd zminus'+(zdel?' on':'')+'" data-zm="1" aria-label="Togli una carta che non esiste"><b style="font-size:44px;line-height:1">−</b></button></div>'+
@@ -758,7 +759,8 @@ $('board').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;zg=+b.d
 $('zoom').onclick=e=>{const G=groups[zg];if(!G)return;
   const c=e.target.closest('[data-zc]');if(c){if(zdel)removeCards([G.cs[+c.dataset.zc]]);else cardSheet(G.cs[+c.dataset.zc]);return}
   if(e.target.closest('[data-zm]')){zdel=!zdel;zoomRender();return}
-  if(e.target.closest('[data-zr]')){G.role=(G.role+1)%5;G.type=guess(G);
+  if(e.target.closest('[data-zt]')){const L=TYPES();G.type=L[(L.indexOf(G.type||0)+1)%L.length];G.tw='Scelto da te.';render();zoomRender();return}
+  if(e.target.closest('[data-zr]')){G.role=(G.role+1)%5;if(G.tw!='Scelto da te.')G.type=guess(G);
     // se «chi ha chiuso» l'aveva indovinato l'app, lo ricalcolo: ha chiuso la squadra che non ha carte in mano
     if(why.closer!='Scelto da te.'){const h=[0,1].map(t=>groups.some(g=>g.role==2+t));
       if(h[0]!=h[1]){closer=h[0]?1:0;why.closer='Indovinato: è la squadra senza carte in mano.'}}
